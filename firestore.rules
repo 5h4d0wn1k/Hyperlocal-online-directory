@@ -1,0 +1,593 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Helpers
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedSuperOwner() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email == 'nikhilnagpure203@gmail.com';
+    }
+
+    function userRole() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : 'customer';
+    }
+
+    function isSuperOwner() {
+      return isBootstrappedSuperOwner() || (isVerifiedUser() && userRole() == 'super_owner');
+    }
+
+    function isOwnerRole() {
+      return isSuperOwner() || (isVerifiedUser() && userRole() == 'owner');
+    }
+
+    function isAdmin() {
+      return isOwnerRole() || (isVerifiedUser() && userRole() == 'admin');
+    }
+
+    function isSubAdmin() {
+      return isAdmin() || (isVerifiedUser() && userRole() == 'sub_admin');
+    }
+
+    function isValidShortString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidStringList(data, field, maxItems) {
+      return !(field in data) || (
+        data[field] is list
+        && data[field].size() <= maxItems
+        && (data[field].size() == 0 || data[field][0] is string)
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'role', 'planTier', 'whatsappBalance', 'kycStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'phone', 'role', 'planTier', 'whatsappBalance',
+          'kycStatus', 'activeLicenseKey', 'language', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isValidShortString(data.displayName, 1, 100)
+        && isValidShortString(data.email, 3, 160)
+        && isValidOptionalString(data, 'phone', 24)
+        && data.role in ['super_owner', 'owner', 'admin', 'sub_admin', 'customer']
+        && data.planTier in ['standard', 'royal', 'premium', 'super_premium']
+        && data.whatsappBalance is number && data.whatsappBalance >= 0 && data.whatsappBalance <= 1000000
+        && data.kycStatus in ['unsubmitted', 'pending', 'verified', 'rejected']
+        && isValidOptionalString(data, 'activeLicenseKey', 64)
+        && (!('language' in data) || data.language in ['en', 'hi', 'mr'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessListing(data) {
+      return data.keys().hasAll([
+          'ownerId', 'businessName', 'businessType', 'category', 'subCategory', 'ownerName',
+          'address', 'city', 'state', 'mobile', 'whatsappNo', 'details',
+          'experienceStartYear', 'openTime', 'closeTime', 'verified', 'tier',
+          'websiteEnabled', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'businessName', 'businessType', 'category', 'subCategory', 'ownerName',
+          'address', 'village', 'city', 'state', 'mobile', 'alternateNo', 'whatsappNo', 'details',
+          'services', 'experienceStartYear', 'openTime', 'closeTime', 'bigPhotoUrl', 'photos',
+          'videoUrl', 'verified', 'tier', 'customDomain', 'websiteEnabled', 'websiteTagline',
+          'websiteTheme', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidShortString(data.businessName, 2, 120)
+        && data.businessType in ['Service', 'Product', 'Both', 'B2B', 'B2C']
+        && isValidShortString(data.category, 2, 60)
+        && isValidShortString(data.subCategory, 2, 60)
+        && isValidShortString(data.ownerName, 2, 100)
+        && isValidShortString(data.address, 2, 240)
+        && isValidOptionalString(data, 'village', 80)
+        && isValidShortString(data.city, 2, 80)
+        && isValidShortString(data.state, 2, 80)
+        && isValidShortString(data.mobile, 7, 24)
+        && isValidOptionalString(data, 'alternateNo', 24)
+        && isValidShortString(data.whatsappNo, 7, 24)
+        && isValidShortString(data.details, 5, 2000)
+        && isValidStringList(data, 'services', 12)
+        && data.experienceStartYear is number && data.experienceStartYear >= 1900 && data.experienceStartYear <= 2030
+        && isValidShortString(data.openTime, 3, 16)
+        && isValidShortString(data.closeTime, 3, 16)
+        && isValidOptionalString(data, 'bigPhotoUrl', 500)
+        && isValidStringList(data, 'photos', 8)
+        && isValidOptionalString(data, 'videoUrl', 500)
+        && data.verified is bool
+        && data.tier in ['Standard', 'Royal', 'Premium', 'Super Premium']
+        && isValidOptionalString(data, 'customDomain', 120)
+        && data.websiteEnabled is bool
+        && isValidOptionalString(data, 'websiteTagline', 180)
+        && isValidOptionalString(data, 'websiteTheme', 40)
+        && data.status in ['active', 'pending', 'suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobPost(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'company', 'jobType', 'salaryRange', 'city', 'state', 'contactPhone', 'description', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'company', 'category', 'jobType', 'salaryRange', 'experience',
+          'city', 'state', 'contactPhone', 'whatsappNo', 'description', 'status', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidShortString(data.title, 2, 120)
+        && isValidShortString(data.company, 2, 100)
+        && isValidOptionalString(data, 'category', 60)
+        && data.jobType in ['Full-Time', 'Part-Time', 'Contract', 'Remote']
+        && isValidShortString(data.salaryRange, 2, 60)
+        && isValidOptionalString(data, 'experience', 60)
+        && isValidShortString(data.city, 2, 80)
+        && isValidShortString(data.state, 2, 80)
+        && isValidShortString(data.contactPhone, 7, 24)
+        && isValidOptionalString(data, 'whatsappNo', 24)
+        && isValidShortString(data.description, 5, 1500)
+        && data.status in ['open', 'closed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPropertyListing(data) {
+      return data.keys().hasAll([
+          'ownerId', 'vertical', 'title', 'listingMode', 'priceLabel', 'areaOrSharing',
+          'city', 'state', 'ownerName', 'contactPhone', 'verified', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'vertical', 'title', 'listingMode', 'priceLabel', 'areaOrSharing',
+          'address', 'city', 'state', 'ownerName', 'contactPhone', 'whatsappNo',
+          'photoUrl', 'amenities', 'verified', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.vertical in ['real_estate', 'pg_hostel']
+        && isValidShortString(data.title, 2, 140)
+        && data.listingMode in ['Buy', 'Rent', 'Commercial', 'Plot', 'Boys PG', 'Girls PG', 'Co-Living']
+        && isValidShortString(data.priceLabel, 2, 60)
+        && isValidShortString(data.areaOrSharing, 2, 80)
+        && isValidOptionalString(data, 'address', 200)
+        && isValidShortString(data.city, 2, 80)
+        && isValidShortString(data.state, 2, 80)
+        && isValidShortString(data.ownerName, 2, 100)
+        && isValidShortString(data.contactPhone, 7, 24)
+        && isValidOptionalString(data, 'whatsappNo', 24)
+        && isValidOptionalString(data, 'photoUrl', 500)
+        && isValidStringList(data, 'amenities', 10)
+        && data.verified is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNewsArticle(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'format', 'headline', 'body', 'category', 'publishedAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'format', 'headline', 'body', 'category', 'imageUrl', 'youtubeUrl', 'publishedAt'])
+        && isValidId(data.authorId)
+        && isValidShortString(data.authorName, 2, 100)
+        && data.format in ['text_only', 'text_image', 'text_youtube']
+        && isValidShortString(data.headline, 3, 180)
+        && isValidShortString(data.body, 5, 3000)
+        && isValidShortString(data.category, 2, 60)
+        && isValidOptionalString(data, 'imageUrl', 500)
+        && isValidOptionalString(data, 'youtubeUrl', 500)
+        && data.publishedAt is timestamp;
+    }
+
+    function isValidAdCampaign(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'subtitle', 'ctaLabel', 'placement', 'active', 'clicks', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'subtitle', 'ctaLabel', 'targetUrl', 'placement', 'category', 'active', 'clicks', 'createdAt'])
+        && isValidId(data.ownerId)
+        && isValidShortString(data.title, 2, 120)
+        && isValidShortString(data.subtitle, 2, 220)
+        && isValidShortString(data.ctaLabel, 2, 40)
+        && isValidOptionalString(data, 'targetUrl', 500)
+        && data.placement in ['top_banner', 'directory_spotlight', 'sidebar']
+        && isValidOptionalString(data, 'category', 60)
+        && data.active is bool
+        && data.clicks is number && data.clicks >= 0 && data.clicks <= 100000000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidServiceReminder(data) {
+      return data.keys().hasAll(['ownerId', 'businessName', 'customerName', 'customerPhone', 'serviceType', 'nextDueDate', 'channel', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'businessName', 'customerName', 'customerPhone', 'serviceType', 'nextDueDate', 'channel', 'message', 'status', 'createdAt'])
+        && isValidId(data.ownerId)
+        && isValidShortString(data.businessName, 2, 120)
+        && isValidShortString(data.customerName, 2, 100)
+        && isValidShortString(data.customerPhone, 7, 24)
+        && isValidShortString(data.serviceType, 2, 120)
+        && isValidShortString(data.nextDueDate, 4, 32)
+        && data.channel in ['whatsapp_api', 'sms_api', 'both']
+        && isValidShortString(data.message, 3, 600)
+        && data.status in ['scheduled', 'sent', 'completed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSearchKeywordLog(data) {
+      return data.keys().hasAll(['keyword', 'vertical', 'resultCount', 'searchedDate', 'createdAt'])
+        && data.keys().hasOnly(['keyword', 'vertical', 'cityFilter', 'resultCount', 'searchedDate', 'createdAt'])
+        && isValidShortString(data.keyword, 1, 120)
+        && data.vertical in ['directory', 'jobs', 'real_estate', 'pg_hostel', 'news']
+        && isValidOptionalString(data, 'cityFilter', 80)
+        && data.resultCount is number && data.resultCount >= 0 && data.resultCount <= 100000
+        && isValidShortString(data.searchedDate, 8, 32)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidKycRequest(data) {
+      return data.keys().hasAll(['ownerId', 'businessId', 'businessName', 'applicantName', 'documentType', 'documentNumber', 'status', 'submittedAt'])
+        && data.keys().hasOnly(['ownerId', 'businessId', 'businessName', 'applicantName', 'documentType', 'documentNumber', 'status', 'submittedAt'])
+        && isValidId(data.ownerId)
+        && isValidId(data.businessId)
+        && isValidShortString(data.businessName, 2, 120)
+        && isValidShortString(data.applicantName, 2, 100)
+        && data.documentType in ['Aadhaar', 'PAN', 'GST Certificate', 'Trade License']
+        && isValidShortString(data.documentNumber, 4, 40)
+        && data.status in ['pending', 'verified', 'rejected']
+        && data.submittedAt is timestamp;
+    }
+
+    function isValidLicenseKey(data) {
+      return data.keys().hasAll(['keyCode', 'planTier', 'validityDays', 'whatsappCredits', 'status', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['keyCode', 'planTier', 'validityDays', 'whatsappCredits', 'assignedBrand', 'status', 'createdBy', 'createdAt'])
+        && isValidShortString(data.keyCode, 8, 64) && data.keyCode.matches('^[A-Z0-9\\-]+$')
+        && data.planTier in ['Royal', 'Premium', 'Super Premium', 'White-Label']
+        && data.validityDays is number && data.validityDays >= 1 && data.validityDays <= 3650
+        && data.whatsappCredits is number && data.whatsappCredits >= 0 && data.whatsappCredits <= 500000
+        && isValidOptionalString(data, 'assignedBrand', 80)
+        && data.status in ['active', 'redeemed', 'revoked']
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWhiteLabelTenant(data) {
+      return data.keys().hasAll(['brandName', 'domain', 'accentHex', 'supportPhone', 'androidPackageId', 'iosBundleId', 'active', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['brandName', 'domain', 'accentHex', 'supportPhone', 'androidPackageId', 'iosBundleId', 'webviewUrl', 'active', 'createdBy', 'createdAt'])
+        && isValidShortString(data.brandName, 2, 80)
+        && isValidShortString(data.domain, 3, 120)
+        && isValidShortString(data.accentHex, 4, 16)
+        && isValidShortString(data.supportPhone, 7, 24)
+        && isValidShortString(data.androidPackageId, 3, 120)
+        && isValidShortString(data.iosBundleId, 3, 120)
+        && isValidOptionalString(data, 'webviewUrl', 240)
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.keys().hasAll(['featureLocks', 'updatedAt'])
+        && data.keys().hasOnly(['featureLocks', 'whatsappProvider', 'whatsappEndpoint', 'smsProvider', 'smsSenderId', 'updatedAt'])
+        && data.featureLocks is map
+        && isValidOptionalString(data, 'whatsappProvider', 80)
+        && isValidOptionalString(data, 'whatsappEndpoint', 240)
+        && isValidOptionalString(data, 'smsProvider', 80)
+        && isValidOptionalString(data, 'smsSenderId', 32)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorName', 'actorRole', 'module', 'action', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorName', 'actorRole', 'module', 'action', 'details', 'createdAt'])
+        && isValidId(data.actorUid)
+        && isValidShortString(data.actorName, 1, 100)
+        && isValidShortString(data.actorRole, 2, 32)
+        && isValidShortString(data.module, 2, 48)
+        && isValidShortString(data.action, 2, 160)
+        && isValidOptionalString(data, 'details', 400)
+        && data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Collection Rules
+    // ---------------------------------------------------------
+
+    // Users (PII Isolation: Owner or Admin+ only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedSuperOwner() && incoming().role == 'super_owner')
+          || (incoming().role == 'customer' && incoming().planTier == 'standard' && incoming().kycStatus == 'unsubmitted' && incoming().whatsappBalance <= 25)
+        );
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isSuperOwner())
+          || (isAdmin() && incoming().role != 'super_owner' && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'planTier', 'whatsappBalance', 'kycStatus', 'updatedAt']))
+          || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'language', 'updatedAt']))
+          || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['whatsappBalance', 'updatedAt']) && incoming().whatsappBalance < existing().whatsappBalance)
+        );
+      allow delete: if isValidId(userId) && isSuperOwner();
+    }
+
+    // Businesses (Public directory listings)
+    match /businesses/{businessId} {
+      allow get: if isValidId(businessId) && (existing().status == 'active' || isOwner(existing().ownerId) || isSubAdmin());
+      allow list: if resource.data.status == 'active' || (isVerifiedUser() && resource.data.ownerId == request.auth.uid) || isSubAdmin();
+      allow create: if isValidId(businessId)
+        && isVerifiedUser()
+        && isValidBusinessListing(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isSubAdmin()
+          || (incoming().ownerId == request.auth.uid && incoming().verified == false && incoming().tier == 'Standard' && incoming().status == 'active')
+        );
+      allow update: if isValidId(businessId)
+        && isValidBusinessListing(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isSubAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['verified', 'status', 'updatedAt']))
+          || (
+            isOwner(existing().ownerId)
+            && existing().status != 'suspended'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'businessName', 'businessType', 'category', 'subCategory', 'ownerName',
+              'address', 'village', 'city', 'state', 'mobile', 'alternateNo', 'whatsappNo',
+              'details', 'services', 'experienceStartYear', 'openTime', 'closeTime',
+              'bigPhotoUrl', 'photos', 'videoUrl', 'customDomain', 'websiteEnabled',
+              'websiteTagline', 'websiteTheme', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(businessId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Job Portal
+    match /jobs/{jobId} {
+      allow get: if isValidId(jobId) && (existing().status == 'open' || isOwner(existing().ownerId) || isSubAdmin());
+      allow list: if resource.data.status == 'open' || (isVerifiedUser() && resource.data.ownerId == request.auth.uid) || isSubAdmin();
+      allow create: if isValidId(jobId)
+        && isVerifiedUser()
+        && isValidJobPost(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(jobId)
+        && isValidJobPost(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin()
+          || (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'salaryRange', 'experience', 'contactPhone', 'whatsappNo', 'description', 'status']))
+        );
+      allow delete: if isValidId(jobId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Real Estate & PG/Hostel
+    match /properties/{propertyId} {
+      allow get: if isValidId(propertyId);
+      allow list: if resource.data.vertical in ['real_estate', 'pg_hostel'];
+      allow create: if isValidId(propertyId)
+        && isVerifiedUser()
+        && isValidPropertyListing(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isSubAdmin()
+          || (incoming().ownerId == request.auth.uid && incoming().verified == false)
+        );
+      allow update: if isValidId(propertyId)
+        && isValidPropertyListing(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin()
+          || (isSubAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['verified']))
+          || (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priceLabel', 'areaOrSharing', 'address', 'contactPhone', 'whatsappNo', 'photoUrl', 'amenities']))
+        );
+      allow delete: if isValidId(propertyId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // News Portal (Only Text, Text + Image, Text + YouTube)
+    match /news/{newsId} {
+      allow get: if isValidId(newsId);
+      allow list: if resource.data.format in ['text_only', 'text_image', 'text_youtube'];
+      allow create: if isValidId(newsId)
+        && isSubAdmin()
+        && isValidNewsArticle(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().publishedAt == request.time;
+      allow update: if isValidId(newsId)
+        && isSubAdmin()
+        && isValidNewsArticle(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().publishedAt == existing().publishedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['headline', 'body', 'category', 'imageUrl', 'youtubeUrl']);
+      allow delete: if isValidId(newsId) && isAdmin();
+    }
+
+    // Ads
+    match /ads/{adId} {
+      allow get: if isValidId(adId) && (existing().active == true || isSubAdmin());
+      allow list: if resource.data.active == true || isSubAdmin();
+      allow create: if isValidId(adId)
+        && isSubAdmin()
+        && isValidAdCampaign(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(adId)
+        && isValidAdCampaign(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isSubAdmin()
+          || (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly(['clicks']) && incoming().clicks == existing().clicks + 1)
+        );
+      allow delete: if isValidId(adId) && isAdmin();
+    }
+
+    // Service Reminders (Owner & Admin+ only)
+    match /reminders/{reminderId} {
+      allow get: if isValidId(reminderId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if (isVerifiedUser() && resource.data.ownerId == request.auth.uid) || isAdmin();
+      allow create: if isValidId(reminderId)
+        && isVerifiedUser()
+        && isValidServiceReminder(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(reminderId)
+        && isValidServiceReminder(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin()
+          || (isOwner(existing().ownerId) && existing().status != 'completed' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'nextDueDate', 'message', 'channel']))
+        );
+      allow delete: if isValidId(reminderId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Search Keyword Logs (Write by verified user, Read/List strictly Admin+)
+    match /search_logs/{logId} {
+      allow get: if isValidId(logId) && isSubAdmin();
+      allow list: if isSubAdmin();
+      allow create: if isValidId(logId)
+        && isVerifiedUser()
+        && isValidSearchKeywordLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // KYC Requests (Owner or SubAdmin+ read; Terminal state locked for non-admin)
+    match /kyc_requests/{kycId} {
+      allow get: if isValidId(kycId) && (isOwner(existing().ownerId) || isSubAdmin());
+      allow list: if (isVerifiedUser() && resource.data.ownerId == request.auth.uid) || isSubAdmin();
+      allow create: if isValidId(kycId)
+        && isVerifiedUser()
+        && isValidKycRequest(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().submittedAt == request.time
+        && exists(/databases/$(database)/documents/businesses/$(incoming().businessId));
+      allow update: if isValidId(kycId)
+        && isValidKycRequest(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().businessId == existing().businessId
+        && incoming().submittedAt == existing().submittedAt
+        && (
+          (isSubAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status']))
+        );
+      allow delete: if isValidId(kycId) && isAdmin();
+    }
+
+    // License Keys (Owner & Super Owner only)
+    match /license_keys/{keyId} {
+      allow get: if isValidId(keyId) && isOwnerRole();
+      allow list: if isOwnerRole();
+      allow create: if isValidId(keyId)
+        && isOwnerRole()
+        && isValidLicenseKey(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(keyId)
+        && isOwnerRole()
+        && isValidLicenseKey(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedBrand']);
+      allow delete: if isValidId(keyId) && isSuperOwner();
+    }
+
+    // White Label Tenants (Public read for active brand resolution; write Owner/Super Owner)
+    match /white_labels/{tenantId} {
+      allow get: if isValidId(tenantId) && (existing().active == true || isOwnerRole());
+      allow list: if resource.data.active == true || isOwnerRole();
+      allow create: if isValidId(tenantId)
+        && isOwnerRole()
+        && isValidWhiteLabelTenant(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(tenantId)
+        && isOwnerRole()
+        && isValidWhiteLabelTenant(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['brandName', 'domain', 'accentHex', 'supportPhone', 'androidPackageId', 'iosBundleId', 'webviewUrl', 'active']);
+      allow delete: if isValidId(tenantId) && isSuperOwner();
+    }
+
+    // Platform Config (Feature Locks, WhatsApp/SMS Gateway)
+    match /platform_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if isAdmin();
+      allow create: if isValidId(configId)
+        && isAdmin()
+        && isValidPlatformConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId)
+        && isAdmin()
+        && isValidPlatformConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['featureLocks', 'whatsappProvider', 'whatsappEndpoint', 'smsProvider', 'smsSenderId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Activity Logs (Append-only by verified user, Read strictly SubAdmin+)
+    match /activity_logs/{logId} {
+      allow get: if isValidId(logId) && isSubAdmin();
+      allow list: if isSubAdmin();
+      allow create: if isValidId(logId)
+        && isVerifiedUser()
+        && isValidActivityLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isSuperOwner();
+    }
+  }
+}

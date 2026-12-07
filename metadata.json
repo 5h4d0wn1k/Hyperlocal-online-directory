@@ -1,0 +1,6 @@
+{
+  "name": "BazaarGrid — Online Directory & Business Portal",
+  "description": "All-in-one multi-role Online Directory with Job Portal, Real Estate, PG/Hostel, News, Ads, Category One-Page Website Builder with Custom Domain, Service Reminders via WhatsApp/SMS API, KYC, Excel Import/Export, White Labeling, and License Key Management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

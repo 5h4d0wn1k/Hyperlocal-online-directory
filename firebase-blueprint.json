@@ -1,0 +1,308 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile with role, plan tier, WhatsApp balance, and KYC status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "role": { "type": "string", "enum": ["super_owner", "owner", "admin", "sub_admin", "customer"] },
+        "planTier": { "type": "string", "enum": ["standard", "royal", "premium", "super_premium"] },
+        "whatsappBalance": { "type": "number" },
+        "kycStatus": { "type": "string", "enum": ["unsubmitted", "pending", "verified", "rejected"] },
+        "activeLicenseKey": { "type": "string", "maxLength": 64 },
+        "language": { "type": "string", "enum": ["en", "hi", "mr"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "planTier", "whatsappBalance", "kycStatus", "createdAt", "updatedAt"]
+    },
+    "BusinessListing": {
+      "title": "BusinessListing",
+      "description": "Public online directory business entry with contact details, hours, media, one-page website config, and trust tier.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "businessType": { "type": "string", "enum": ["Service", "Product", "Both", "B2B", "B2C"] },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "subCategory": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "address": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "village": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "mobile": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "alternateNo": { "type": "string", "maxLength": 24 },
+        "whatsappNo": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "details": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "services": { "type": "array", "description": "Up to 12 offered services or products." },
+        "experienceStartYear": { "type": "number" },
+        "openTime": { "type": "string", "maxLength": 16 },
+        "closeTime": { "type": "string", "maxLength": 16 },
+        "bigPhotoUrl": { "type": "string", "maxLength": 500 },
+        "photos": { "type": "array", "description": "Up to 8 gallery photo URLs." },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "verified": { "type": "boolean" },
+        "tier": { "type": "string", "enum": ["Standard", "Royal", "Premium", "Super Premium"] },
+        "customDomain": { "type": "string", "maxLength": 120 },
+        "websiteEnabled": { "type": "boolean" },
+        "websiteTagline": { "type": "string", "maxLength": 180 },
+        "websiteTheme": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "pending", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "businessType", "category", "subCategory", "ownerName", "address", "city", "state", "mobile", "whatsappNo", "details", "experienceStartYear", "openTime", "closeTime", "verified", "tier", "websiteEnabled", "status", "createdAt", "updatedAt"]
+    },
+    "JobPost": {
+      "title": "JobPost",
+      "description": "Job portal vacancy posted by an employer or admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "company": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 60 },
+        "jobType": { "type": "string", "enum": ["Full-Time", "Part-Time", "Contract", "Remote"] },
+        "salaryRange": { "type": "string", "maxLength": 60 },
+        "experience": { "type": "string", "maxLength": 60 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "contactPhone": { "type": "string", "maxLength": 24 },
+        "whatsappNo": { "type": "string", "maxLength": 24 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "company", "jobType", "salaryRange", "city", "state", "contactPhone", "description", "status", "createdAt"]
+    },
+    "PropertyListing": {
+      "title": "PropertyListing",
+      "description": "Real Estate or PG/Hostel listing.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vertical": { "type": "string", "enum": ["real_estate", "pg_hostel"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "listingMode": { "type": "string", "enum": ["Buy", "Rent", "Commercial", "Plot", "Boys PG", "Girls PG", "Co-Living"] },
+        "priceLabel": { "type": "string", "maxLength": 60 },
+        "areaOrSharing": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 200 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "ownerName": { "type": "string", "maxLength": 100 },
+        "contactPhone": { "type": "string", "maxLength": 24 },
+        "whatsappNo": { "type": "string", "maxLength": 24 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "amenities": { "type": "array", "description": "Up to 10 amenities." },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "vertical", "title", "listingMode", "priceLabel", "areaOrSharing", "city", "state", "ownerName", "contactPhone", "verified", "createdAt"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "News item supporting Only Text, Text with Image, or Text with YouTube Video Link.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "format": { "type": "string", "enum": ["text_only", "text_image", "text_youtube"] },
+        "headline": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "category": { "type": "string", "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "youtubeUrl": { "type": "string", "maxLength": 500 },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "format", "headline", "body", "category", "publishedAt"]
+    },
+    "AdCampaign": {
+      "title": "AdCampaign",
+      "description": "Promotional banner or spotlight advertisement.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 220 },
+        "ctaLabel": { "type": "string", "maxLength": 40 },
+        "targetUrl": { "type": "string", "maxLength": 500 },
+        "placement": { "type": "string", "enum": ["top_banner", "directory_spotlight", "sidebar"] },
+        "category": { "type": "string", "maxLength": 60 },
+        "active": { "type": "boolean" },
+        "clicks": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "subtitle", "ctaLabel", "placement", "active", "clicks", "createdAt"]
+    },
+    "ServiceReminder": {
+      "title": "ServiceReminder",
+      "description": "Scheduled next-service reminder delivered via WhatsApp API or SMS API.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 24 },
+        "serviceType": { "type": "string", "maxLength": 120 },
+        "nextDueDate": { "type": "string", "maxLength": 32 },
+        "channel": { "type": "string", "enum": ["whatsapp_api", "sms_api", "both"] },
+        "message": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["scheduled", "sent", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "customerName", "customerPhone", "serviceType", "nextDueDate", "channel", "message", "status", "createdAt"]
+    },
+    "SearchKeywordLog": {
+      "title": "SearchKeywordLog",
+      "description": "Saved search word logged with date, vertical, and result count for Admin visibility.",
+      "type": "object",
+      "properties": {
+        "keyword": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "vertical": { "type": "string", "enum": ["directory", "jobs", "real_estate", "pg_hostel", "news"] },
+        "cityFilter": { "type": "string", "maxLength": 80 },
+        "resultCount": { "type": "number" },
+        "searchedDate": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["keyword", "vertical", "resultCount", "searchedDate", "createdAt"]
+    },
+    "KycRequest": {
+      "title": "KycRequest",
+      "description": "Business KYC verification request for Verified/Trusted stamp.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "applicantName": { "type": "string", "maxLength": 100 },
+        "documentType": { "type": "string", "enum": ["Aadhaar", "PAN", "GST Certificate", "Trade License"] },
+        "documentNumber": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessId", "businessName", "applicantName", "documentType", "documentNumber", "status", "submittedAt"]
+    },
+    "LicenseKey": {
+      "title": "LicenseKey",
+      "description": "Generated activation key for plans or white-label deployments.",
+      "type": "object",
+      "properties": {
+        "keyCode": { "type": "string", "maxLength": 64, "pattern": "^[A-Z0-9\\-]+$" },
+        "planTier": { "type": "string", "enum": ["Royal", "Premium", "Super Premium", "White-Label"] },
+        "validityDays": { "type": "number" },
+        "whatsappCredits": { "type": "number" },
+        "assignedBrand": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["active", "redeemed", "revoked"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["keyCode", "planTier", "validityDays", "whatsappCredits", "status", "createdBy", "createdAt"]
+    },
+    "WhiteLabelTenant": {
+      "title": "WhiteLabelTenant",
+      "description": "White-label software configuration for WebView, Android, and iOS portals.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "maxLength": 80 },
+        "domain": { "type": "string", "maxLength": 120 },
+        "accentHex": { "type": "string", "maxLength": 16 },
+        "supportPhone": { "type": "string", "maxLength": 24 },
+        "androidPackageId": { "type": "string", "maxLength": 120 },
+        "iosBundleId": { "type": "string", "maxLength": 120 },
+        "webviewUrl": { "type": "string", "maxLength": 240 },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "domain", "accentHex", "supportPhone", "androidPackageId", "iosBundleId", "active", "createdBy", "createdAt"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Global feature lock matrix, WhatsApp/SMS API gateway settings, and plan configuration.",
+      "type": "object",
+      "properties": {
+        "featureLocks": { "type": "object" },
+        "whatsappProvider": { "type": "string", "maxLength": 80 },
+        "whatsappEndpoint": { "type": "string", "maxLength": 240 },
+        "smsProvider": { "type": "string", "maxLength": 80 },
+        "smsSenderId": { "type": "string", "maxLength": 32 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["featureLocks", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "System audit log for administrative and user actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 100 },
+        "actorRole": { "type": "string", "maxLength": 32 },
+        "module": { "type": "string", "maxLength": 48 },
+        "action": { "type": "string", "maxLength": 160 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "actorRole", "module", "action", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents restricted to owner and privileged admins."
+    },
+    "/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/BusinessListing" },
+      "description": "Public online directory listings and one-page microsite configurations."
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/JobPost" },
+      "description": "Public job portal vacancies."
+    },
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/PropertyListing" },
+      "description": "Real estate and PG/Hostel listings."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "Published news articles in text-only, text+image, and text+YouTube formats."
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/AdCampaign" },
+      "description": "Sponsored banner and directory spotlight ad campaigns."
+    },
+    "/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ServiceReminder" },
+      "description": "Owner-scoped service follow-up reminders for WhatsApp/SMS API."
+    },
+    "/search_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SearchKeywordLog" },
+      "description": "Saved search keywords with date and vertical, readable only by Admin roles."
+    },
+    "/kyc_requests/{kycId}": {
+      "schema": { "$ref": "#/entities/KycRequest" },
+      "description": "Business KYC verification submissions restricted to owner and Admin roles."
+    },
+    "/license_keys/{keyId}": {
+      "schema": { "$ref": "#/entities/LicenseKey" },
+      "description": "Generated activation keys managed by Super Owner and Owner roles."
+    },
+    "/white_labels/{tenantId}": {
+      "schema": { "$ref": "#/entities/WhiteLabelTenant" },
+      "description": "White-label brand configurations."
+    },
+    "/platform_config/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Global feature lock matrix and API configuration."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Audit log entries readable by Admin roles."
+    }
+  }
+}
