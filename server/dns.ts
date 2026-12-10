@@ -1,6 +1,6 @@
 import dns from 'node:dns/promises';
-import type { DomainDnsCheckResult } from '../src/types/directory';
-import { normalizeDomain, validateDomainName } from '../src/utils/domain';
+import type { DomainDnsCheckResult } from '../src/types/directory.ts';
+import { normalizeDomain, validateDomainName } from '../src/utils/domain.ts';
 
 const BLOCKED_HOST_SUFFIXES = ['.local', '.internal', '.localhost', '.home.arpa'];
 const IPV4_PATTERN = /^\d{1,3}(\.\d{1,3}){3}$/;

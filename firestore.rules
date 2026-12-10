@@ -321,6 +321,78 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidServiceBooking(data) {
+      return data.keys().hasAll([
+          'bookingCode', 'ownerId', 'packageId', 'packageTitle', 'category',
+          'businessName', 'customerName', 'customerPhone', 'address', 'city',
+          'scheduledDate', 'timeSlot', 'quantity', 'baseAmountInr', 'addOnsAmountInr',
+          'gstInr', 'totalAmountInr', 'paymentMode', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bookingCode', 'ownerId', 'packageId', 'packageTitle', 'category',
+          'businessId', 'businessName', 'customerName', 'customerPhone', 'address', 'city',
+          'scheduledDate', 'timeSlot', 'quantity', 'selectedAddOns', 'baseAmountInr',
+          'addOnsAmountInr', 'gstInr', 'totalAmountInr', 'paymentMode', 'status',
+          'assignedTechnician', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidShortString(data.bookingCode, 4, 32)
+        && isValidId(data.ownerId)
+        && isValidShortString(data.packageId, 2, 64)
+        && isValidShortString(data.packageTitle, 2, 120)
+        && isValidShortString(data.category, 2, 60)
+        && isValidOptionalString(data, 'businessId', 64)
+        && isValidShortString(data.businessName, 2, 120)
+        && isValidShortString(data.customerName, 2, 100)
+        && isValidShortString(data.customerPhone, 6, 24)
+        && isValidShortString(data.address, 4, 240)
+        && isValidShortString(data.city, 2, 80)
+        && isValidShortString(data.scheduledDate, 4, 32)
+        && isValidShortString(data.timeSlot, 4, 48)
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 20
+        && isValidStringList(data, 'selectedAddOns', 10)
+        && data.baseAmountInr is number && data.baseAmountInr >= 0 && data.baseAmountInr <= 1000000
+        && data.addOnsAmountInr is number && data.addOnsAmountInr >= 0 && data.addOnsAmountInr <= 1000000
+        && data.gstInr is number && data.gstInr >= 0 && data.gstInr <= 250000
+        && data.totalAmountInr is number && data.totalAmountInr >= 0 && data.totalAmountInr <= 1250000
+        && data.paymentMode in ['pay_after_service', 'upi_online']
+        && data.status in ['pending', 'confirmed', 'assigned', 'in_progress', 'completed', 'cancelled']
+        && isValidOptionalString(data, 'assignedTechnician', 100)
+        && isValidOptionalString(data, 'notes', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuoteRequest(data) {
+      return data.keys().hasAll([
+          'quoteCode', 'ownerId', 'category', 'subService', 'propertyOrScope',
+          'budgetBand', 'urgency', 'city', 'customerName', 'customerPhone',
+          'requirements', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'quoteCode', 'ownerId', 'category', 'subService', 'propertyOrScope',
+          'budgetBand', 'urgency', 'city', 'locality', 'customerName', 'customerPhone',
+          'requirements', 'matchedBusinessIds', 'matchedBusinessNames', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidShortString(data.quoteCode, 4, 32)
+        && isValidId(data.ownerId)
+        && isValidShortString(data.category, 2, 60)
+        && isValidShortString(data.subService, 2, 80)
+        && isValidShortString(data.propertyOrScope, 2, 100)
+        && isValidShortString(data.budgetBand, 2, 60)
+        && data.urgency in ['immediate', 'within_3_days', 'this_week', 'planning']
+        && isValidShortString(data.city, 2, 80)
+        && isValidOptionalString(data, 'locality', 100)
+        && isValidShortString(data.customerName, 2, 100)
+        && isValidShortString(data.customerPhone, 6, 24)
+        && isValidShortString(data.requirements, 0, 1000)
+        && isValidStringList(data, 'matchedBusinessIds', 5)
+        && isValidStringList(data, 'matchedBusinessNames', 5)
+        && data.status in ['open', 'matched', 'quoted', 'hired', 'closed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // ---------------------------------------------------------
     // Collection Rules
     // ---------------------------------------------------------
@@ -588,6 +660,60 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(logId) && isSuperOwner();
+    }
+
+    // Home Service Bookings (PII isolated to owner or SubAdmin+)
+    match /service_bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (isOwner(existing().ownerId) || isSubAdmin());
+      allow list: if isSubAdmin() || (isVerifiedUser() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(bookingId)
+        && isVerifiedUser()
+        && isValidServiceBooking(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status in ['pending', 'confirmed']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookingId)
+        && isValidServiceBooking(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().bookingCode == existing().bookingCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(existing().ownerId)
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']))
+          || (isSubAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedTechnician', 'notes', 'updatedAt']))
+        );
+      allow delete: if isValidId(bookingId) && isSuperOwner();
+    }
+
+    // Sulekha-style Multi-Quote Requests (PII isolated to owner or SubAdmin+)
+    match /quote_requests/{quoteId} {
+      allow get: if isValidId(quoteId) && (isOwner(existing().ownerId) || isSubAdmin());
+      allow list: if isSubAdmin() || (isVerifiedUser() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(quoteId)
+        && isVerifiedUser()
+        && isValidQuoteRequest(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status in ['open', 'matched']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(quoteId)
+        && isValidQuoteRequest(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().quoteCode == existing().quoteCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(existing().ownerId)
+            && incoming().status == 'closed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          || (isSubAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'matchedBusinessIds', 'matchedBusinessNames', 'updatedAt']))
+        );
+      allow delete: if isValidId(quoteId) && isSuperOwner();
     }
   }
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { BusinessListing, BusinessType, PlanTier } from '../types/directory';
 import {
@@ -22,8 +22,15 @@ const COVER_PRESETS = [
   { label: 'Commercial District', url: GENERATED_IMAGES.heroDistrict },
   { label: 'Healthcare Clinic', url: GENERATED_IMAGES.clinic },
   { label: 'Solar & Industrial', url: GENERATED_IMAGES.solar },
-  { label: 'Real Estate & Interiors', url: GENERATED_IMAGES.realEstate },
-  { label: 'Hospitality & PG Room', url: GENERATED_IMAGES.hostel },
+  { label: 'Modular Kitchen Studio', url: GENERATED_IMAGES.kitchen },
+  { label: 'Electronics & CCTV', url: GENERATED_IMAGES.electronics },
+  { label: 'Commercial Showroom', url: GENERATED_IMAGES.commercialShowroom },
+  { label: 'Residential Villa', url: GENERATED_IMAGES.realEstate },
+  { label: 'Co-Living Hostel', url: GENERATED_IMAGES.hostel },
+  { label: 'Girls PG Residence', url: GENERATED_IMAGES.girlsHostel },
+  { label: 'Digital Studio Office', url: GENERATED_IMAGES.newsDigital },
+  { label: 'Auto & EV Service Hub', url: GENERATED_IMAGES.autoService },
+  { label: 'Coaching & Skill Academy', url: GENERATED_IMAGES.educationAcademy },
 ];
 
 export function BusinessFormModal({
@@ -70,9 +77,18 @@ export function BusinessFormModal({
   const [customDomain, setCustomDomain] = useState(initial?.customDomain || '');
   const [websiteEnabled, setWebsiteEnabled] = useState(initial?.websiteEnabled ?? true);
   const [websiteTagline, setWebsiteTagline] = useState(initial?.websiteTagline || '');
+  const [specialOffer, setSpecialOffer] = useState(initial?.specialOffer || '');
   const [tier, setTier] = useState<PlanTier>(initial?.tier || 'Standard');
   const [verified, setVerified] = useState(initial?.verified ?? false);
   const [errors, setErrors] = useState<string[]>([]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleCategoryChange = (nextCategory: string) => {
     setCategory(nextCategory);
@@ -116,6 +132,14 @@ export function BusinessFormModal({
       .filter(Boolean)
       .slice(0, 12);
 
+    const nextNormalizedDomain =
+      customDomainUnlocked && customDomain.trim()
+        ? normalizeDomain(customDomain)
+        : initial?.customDomain || '';
+    const domainUnchanged =
+      Boolean(initial?.customDomain) &&
+      normalizeDomain(initial?.customDomain || '') === nextNormalizedDomain;
+
     const listing: BusinessListing = {
       id: initial?.id || `biz_${Date.now()}`,
       ownerId: initial?.ownerId || ownerId,
@@ -143,12 +167,17 @@ export function BusinessFormModal({
       videoUrl: videoUnlocked ? videoUrl.trim() : initial?.videoUrl || '',
       verified: canSetTierAndVerify ? verified : initial?.verified ?? false,
       tier: canSetTierAndVerify ? tier : initial?.tier || 'Standard',
-      customDomain:
-        customDomainUnlocked && customDomain.trim() ? normalizeDomain(customDomain) : initial?.customDomain || '',
+      customDomain: nextNormalizedDomain,
+      domainVerified: domainUnchanged ? initial?.domainVerified : false,
       websiteEnabled,
       websiteTagline: websiteTagline.trim() || `${subCategory} in ${city.trim()}, ${stateName.trim()}`,
       websiteTheme: category,
+      specialOffer: specialOffer.trim() || undefined,
+      viewsCount: initial?.viewsCount || 0,
+      callClicks: initial?.callClicks || 0,
+      whatsappClicks: initial?.whatsappClicks || 0,
       status: initial?.status || 'active',
+      reviews: initial?.reviews || [],
       createdAt: initial?.createdAt || now,
       updatedAt: now,
     };
@@ -158,12 +187,15 @@ export function BusinessFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="business-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-xl">
+      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-xl animate-scale-in">
         <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
           <div>
             <h2 id="business-modal-title" className="text-lg font-bold text-slate-900">
@@ -590,6 +622,20 @@ export function BusinessFormModal({
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
                 />
               </div>
+            </div>
+
+            <div>
+              <label htmlFor="biz-special-offer" className="block text-xs font-medium text-slate-700 mb-1">
+                Special Offer / Customer Deal (Optional — boosts Call & WhatsApp leads)
+              </label>
+              <input
+                id="biz-special-offer"
+                type="text"
+                value={specialOffer}
+                onChange={(e) => setSpecialOffer(e.target.value)}
+                placeholder="e.g. 15% Off First Visit or Free Site Survey · Code: BAZAAR15"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-6 pt-1">

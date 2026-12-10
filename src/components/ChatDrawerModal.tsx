@@ -1,7 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MessageCircle, MessageSquare, Phone, Send, X } from 'lucide-react';
 import type { BusinessListing, InquiryThread } from '../types/directory';
 import { buildWhatsAppUrl } from '../utils/domain';
+
+const QUICK_PROMPTS = [
+  'Please share pricing & quotation details.',
+  'Are you available for a site visit this week?',
+  'Can I book an appointment tomorrow?',
+];
 
 interface ChatDrawerModalProps {
   business: BusinessListing;
@@ -34,6 +40,14 @@ export function ChatDrawerModal({
   const [messageText, setMessageText] = useState('');
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const messages = existingThread?.messages || [];
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -62,12 +76,15 @@ export function ChatDrawerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-end sm:items-center justify-end sm:justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-end sm:items-center justify-end sm:justify-center p-0 sm:p-4 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="chat-drawer-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl w-full sm:max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl w-full sm:max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-scale-in">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 bg-slate-950 text-white flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -163,6 +180,18 @@ export function ChatDrawerModal({
 
         {/* Composer */}
         <form onSubmit={handleSubmit} className="p-4 border-t border-slate-200 bg-white space-y-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {QUICK_PROMPTS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => setMessageText(prompt)}
+                className="px-2.5 py-1 text-[11px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap shrink-0 transition-colors"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
           {error && <p className="text-xs text-red-700 font-medium">{error}</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input

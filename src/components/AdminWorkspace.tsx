@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   BadgeCheck,
+  BarChart3,
   Bell,
   Building2,
   Check,
@@ -10,6 +11,7 @@ import {
   Download,
   FileSpreadsheet,
   Globe,
+  IndianRupee,
   KeyRound,
   LayoutDashboard,
   Lock,
@@ -20,12 +22,15 @@ import {
   MessageSquare,
   Palette,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Send,
+  Server,
+  Share2,
   ShieldCheck,
-  Smartphone,
   Trash2,
+  TrendingUp,
   Unlock,
   Upload,
   UserCheck,
@@ -36,25 +41,39 @@ import type {
   ActivityLog,
   AdCampaign,
   AdminTab,
+  BillingOrder,
+  BookingStatus,
   BusinessListing,
+  CouponCode,
+  DeliveryReceipt,
+  DomainDnsCheckResult,
   FeatureKey,
   FeatureLockConfig,
+  GatewayStatus,
   InquiryThread,
   KycRequest,
   LanguageCode,
+  LeadStage,
   LicenseKey,
   ManagedUser,
+  MonetizationSettings,
   NewsArticle,
   NewsFormat,
   PlanTier,
   PlatformApiSettings,
+  QuoteRequest,
+  QuoteStatus,
+  ReferralPartner,
   SearchKeywordLog,
+  ServiceBooking,
   ServiceReminder,
+  TrafficVisitLog,
   UserProfile,
   UserRole,
   WhiteLabelTenant,
 } from '../types/directory';
 import {
+  aggregateTopKeywords,
   buildWhatsAppUrl,
   calculateBulkReminderDispatch,
   canAccessAdminTab,
@@ -75,8 +94,13 @@ import {
 } from '../utils/excel';
 import { LANGUAGE_LABELS, type Dictionary } from '../utils/i18n';
 import { GENERATED_IMAGES } from '../data/seedData';
+import { AdminGrowthPanel } from './AdminGrowthPanel';
 import { AdminInquiriesPanel } from './AdminInquiriesPanel';
+import { AdminLaunchCenterPanel } from './AdminLaunchCenterPanel';
+import { AdminRevenuePanel } from './AdminRevenuePanel';
 import { AdminTeamUsersPanel } from './AdminTeamUsersPanel';
+import { BrandMark } from './BrandMark';
+import { SafeImage } from './SafeImage';
 
 interface AdminWorkspaceProps {
   activeTab: AdminTab;
@@ -105,9 +129,28 @@ interface AdminWorkspaceProps {
   activityLogs: ActivityLog[];
   inquiries: InquiryThread[];
   managedUsers: ManagedUser[];
+  gatewayStatus: GatewayStatus;
+  deliveryReceipts: DeliveryReceipt[];
+  monetizationSettings: MonetizationSettings;
+  coupons: CouponCode[];
+  billingOrders: BillingOrder[];
+  onSaveMonetizationSettings: (patch: Partial<MonetizationSettings>) => void;
+  onVerifyBillingOrder: (orderId: string, decision: 'paid' | 'rejected') => void;
+  onRefundBillingOrder?: (orderId: string, reason: string) => void;
+  onAddCoupon: (payload: {
+    code: string;
+    discountType: 'percent' | 'flat';
+    value: number;
+    minOrderInr: number;
+    maxUses: number;
+  }) => Promise<{ ok: boolean; error?: string }> | { ok: boolean; error?: string };
+  onToggleCoupon: (id: string) => void;
+  onDeleteCoupon: (id: string) => void;
   onOpenAddBusiness: () => void;
   onOpenEditBusiness: (biz: BusinessListing) => void;
   onOpenWebsite: (biz: BusinessListing) => void;
+  onCopyMicrositeLink: (biz: BusinessListing) => void;
+  onVerifyDomainDns: (domain: string, businessId: string) => Promise<DomainDnsCheckResult>;
   onUpdateBusiness: (biz: BusinessListing) => void;
   onDeleteBusiness: (id: string) => void;
   onBulkImportBusinesses: (rows: BusinessListing[]) => void;
@@ -115,9 +158,21 @@ interface AdminWorkspaceProps {
   onResetDemoData: () => void;
   onReplyInquiry: (threadId: string, text: string) => void;
   onResolveInquiry: (threadId: string) => void;
+  onUpdateInquiryStage?: (threadId: string, leadStage: LeadStage, dealValueInr?: number) => void;
+  serviceBookings?: ServiceBooking[];
+  quoteRequests?: QuoteRequest[];
+  onUpdateBookingStatus?: (
+    bookingId: string,
+    status: BookingStatus,
+    assignedTechnician?: string,
+  ) => void;
+  onUpdateQuoteStatus?: (quoteId: string, status: QuoteStatus) => void;
   onAddReminder: (rem: ServiceReminder) => void;
-  onSendReminderNow: (rem: ServiceReminder) => void;
-  onSendAllDueReminders: () => { dispatched: number; shortfall: number };
+  onSendReminderNow: (rem: ServiceReminder) => Promise<DeliveryReceipt | null> | void;
+  onSendAllDueReminders: () =>
+    | Promise<{ dispatched: number; shortfall: number; receipt?: DeliveryReceipt }>
+    | { dispatched: number; shortfall: number; receipt?: DeliveryReceipt };
+  onTestGateway: (phone: string, channel: ServiceReminder['channel']) => Promise<DeliveryReceipt | null>;
   onCompleteReminder: (id: string) => void;
   onDeleteReminder: (id: string) => void;
   onTopUpWhatsappBalance: (amount: number) => void;
@@ -130,11 +185,26 @@ interface AdminWorkspaceProps {
   onAddNews: (article: NewsArticle) => void;
   onAddManagedUser: (user: ManagedUser) => void;
   onUpdateManagedUser: (id: string, patch: Partial<ManagedUser>) => void;
+  onDeleteManagedUser: (id: string) => void;
   onGenerateLicenseKey: (key: LicenseKey) => void;
   onRevokeLicenseKey: (id: string) => void;
-  onRedeemLicenseKey: (code: string) => { ok: boolean; message: string };
+  onRedeemLicenseKey: (
+    code: string,
+  ) => Promise<{ ok: boolean; message: string }> | { ok: boolean; message: string };
   onCreateWhiteLabel: (tenant: WhiteLabelTenant) => void;
   onActivateWhiteLabel: (id: string) => void;
+  onUpdateWhiteLabel: (id: string, patch: Partial<WhiteLabelTenant>) => void;
+  referrals: ReferralPartner[];
+  trafficLogs: TrafficVisitLog[];
+  onCreateReferral: (payload: {
+    partnerName: string;
+    partnerPhone: string;
+    city: string;
+    commissionPercent: number;
+    code?: string;
+  }) => Promise<{ ok: boolean; error?: string }> | { ok: boolean; error?: string };
+  onToggleReferral: (id: string) => void;
+  onDeleteReferral: (id: string) => void;
 }
 
 const PLAN_KEY_TO_TIER: Record<UserProfile['planTier'], PlanTier> = {
@@ -172,6 +242,11 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
     activityLogs,
     inquiries,
     managedUsers,
+    gatewayStatus,
+    deliveryReceipts,
+    monetizationSettings,
+    coupons,
+    billingOrders,
   } = props;
 
   const userPlanTier = PLAN_KEY_TO_TIER[userProfile.planTier];
@@ -180,9 +255,19 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
   const isOwnerOrUp = ROLE_RANK[effectiveRole] >= ROLE_RANK.owner;
 
   const openInquiriesCount = inquiries.filter((i) => i.status !== 'resolved').length;
+  const pendingBillingCount = billingOrders.filter(
+    (o) => o.status === 'pending_verification',
+  ).length;
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { id: 'overview', label: `Overview & ${dict.myProfile}`, icon: <LayoutDashboard className="w-4 h-4" /> },
+    {
+      id: 'revenue',
+      label: 'Revenue & Billing',
+      icon: <IndianRupee className="w-4 h-4" />,
+      badge: pendingBillingCount > 0 ? pendingBillingCount : undefined,
+    },
+    { id: 'growth', label: 'Growth & Marketing', icon: <TrendingUp className="w-4 h-4" /> },
     { id: 'my_businesses', label: dict.myBusinessList, icon: <Building2 className="w-4 h-4" /> },
     { id: 'website_builder', label: 'One-Page Website Builder', icon: <Globe className="w-4 h-4" /> },
     {
@@ -198,7 +283,7 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
     { id: 'feature_locks', label: dict.featureLocks, icon: <Lock className="w-4 h-4" /> },
     { id: 'excel', label: dict.excelTools, icon: <FileSpreadsheet className="w-4 h-4" /> },
     { id: 'users', label: dict.teamUsers, icon: <Users className="w-4 h-4" /> },
-    { id: 'white_label', label: `${dict.whiteLabel} & Apps`, icon: <Palette className="w-4 h-4" /> },
+    { id: 'white_label', label: 'App & Web Launch', icon: <Palette className="w-4 h-4" /> },
     { id: 'license_keys', label: dict.keyGeneration, icon: <KeyRound className="w-4 h-4" /> },
     { id: 'activity_logs', label: 'Activity Logs', icon: <Activity className="w-4 h-4" /> },
   ];
@@ -226,6 +311,8 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
   const [domainDraft, setDomainDraft] = useState(selectedSiteBiz?.customDomain || '');
   const [taglineDraft, setTaglineDraft] = useState(selectedSiteBiz?.websiteTagline || '');
   const [siteSavedMsg, setSiteSavedMsg] = useState('');
+  const [dnsCheckLoading, setDnsCheckLoading] = useState(false);
+  const [dnsCheckResult, setDnsCheckResult] = useState<DomainDnsCheckResult | null>(null);
 
   // Reminder form
   const [remBizName, setRemBizName] = useState(businesses[0]?.businessName || 'My Business');
@@ -237,6 +324,27 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
   const [remMessage, setRemMessage] = useState('');
   const [apiDraft, setApiDraft] = useState<PlatformApiSettings>(apiSettings);
   const [apiSaved, setApiSaved] = useState(false);
+  const [testingGateway, setTestingGateway] = useState(false);
+
+  // Keep local drafts synced when backend hydration updates props
+  useEffect(() => {
+    setApiDraft(apiSettings);
+  }, [apiSettings]);
+
+  useEffect(() => {
+    if (!editingProfile) {
+      setProfileNameDraft(userProfile.displayName);
+      setProfilePhoneDraft(userProfile.phone || '');
+    }
+  }, [userProfile.displayName, userProfile.phone, editingProfile]);
+
+  useEffect(() => {
+    if (selectedSiteBiz) {
+      setDomainDraft(selectedSiteBiz.customDomain || '');
+      setTaglineDraft(selectedSiteBiz.websiteTagline || '');
+      setDnsCheckResult(null);
+    }
+  }, [selectedSiteBiz?.id]);
 
   // KYC form
   const [kycBizId, setKycBizId] = useState(businesses[0]?.id || '');
@@ -262,15 +370,6 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
   // Excel upload state
   const [excelPreview, setExcelPreview] = useState<BusinessListing[]>([]);
   const [excelStatus, setExcelStatus] = useState('');
-
-  // White Label form
-  const [wlBrand, setWlBrand] = useState('');
-  const [wlDomain, setWlDomain] = useState('');
-  const [wlAccent, setWlAccent] = useState('#0F766E');
-  const [wlPhone, setWlPhone] = useState('+91 98234 55110');
-  const [wlAndroid, setWlAndroid] = useState('in.mycity.directory');
-  const [wlIos, setWlIos] = useState('in.mycity.ios');
-  const [devicePreview, setDevicePreview] = useState<'webview' | 'android' | 'ios'>('android');
 
   // License Key generator state
   const [keyTier, setKeyTier] = useState<LicenseKey['planTier']>('Royal');
@@ -303,16 +402,25 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
     });
   }, [searchLogs, searchDateFilter, searchKeywordQuery]);
 
-  const topKeywords = useMemo(() => {
-    const counts = new Map<string, number>();
-    searchLogs.forEach((l) => {
-      const k = l.keyword.toLowerCase();
-      counts.set(k, (counts.get(k) || 0) + 1);
-    });
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6);
-  }, [searchLogs]);
+  const topKeywordStats = useMemo(() => aggregateTopKeywords(searchLogs, 6), [searchLogs]);
+  const topKeywords = useMemo(
+    () => topKeywordStats.map((k) => [k.keyword, k.count] as [string, number]),
+    [topKeywordStats],
+  );
+  const categoryStats = useMemo(() => {
+    const map = new Map<string, { category: string; count: number; verified: number }>();
+    for (const b of businesses) {
+      const existing = map.get(b.category) || { category: b.category, count: 0, verified: 0 };
+      existing.count += 1;
+      if (b.verified) existing.verified += 1;
+      map.set(b.category, existing);
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [businesses]);
+  const activeBrandAccent = useMemo(
+    () => whiteLabels.find((w) => w.id === activeWhiteLabelId)?.accentHex || '#1D4ED8',
+    [whiteLabels, activeWhiteLabelId],
+  );
 
   const selectSiteBiz = (id: string) => {
     setSelectedSiteBizId(id);
@@ -372,19 +480,19 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
 
   const renderSidebarInner = (isMobileDrawer = false) => (
     <>
-      <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
-        <div>
-          <p className="font-display text-base font-bold text-slate-900">Control Panel</p>
-          <p className="text-xs text-slate-500">{ROLE_LABELS[effectiveRole]} View</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onExitWorkspace}
-            className="text-xs font-medium text-blue-700 hover:underline whitespace-nowrap"
-          >
-            Public Portal
-          </button>
+      <div className="px-4 py-4 border-b border-slate-200 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BrandMark accentHex={activeBrandAccent} size={26} />
+            <div className="min-w-0">
+              <p className="font-display text-sm font-bold text-slate-900 leading-tight">
+                Control Panel
+              </p>
+              <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                {ROLE_LABELS[effectiveRole]} View
+              </p>
+            </div>
+          </div>
           {isMobileDrawer && (
             <button
               type="button"
@@ -396,6 +504,13 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
             </button>
           )}
         </div>
+        <button
+          type="button"
+          onClick={onExitWorkspace}
+          className="w-full py-1.5 px-3 text-xs font-medium text-blue-700 bg-blue-50/70 border border-blue-200/80 rounded-lg hover:bg-blue-100/70 transition-colors text-center"
+        >
+          ← Back to Public Portal
+        </button>
       </div>
 
       {/* 5-Role Switcher for RBAC verification */}
@@ -706,7 +821,9 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                       <div>
                         <dt className="text-slate-500">Sync & Persistence</dt>
                         <dd className="font-medium text-emerald-700 mt-0.5">
-                          {isFirebaseSignedIn ? 'Firestore + Local Saved' : 'Local Saved (Sign in for Cloud)'}
+                          {isFirebaseSignedIn
+                            ? 'Server API + Cloud Firestore'
+                            : 'Live Server API Persistence'}
                         </dd>
                       </div>
                     </dl>
@@ -716,10 +833,10 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                 <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-slate-200 pt-4 lg:pt-0 lg:pl-6 space-y-4">
                   <h3 className="text-sm font-semibold text-slate-900">Redeem Activation Key</h3>
                   <form
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                       e.preventDefault();
                       if (!redeemInput.trim()) return;
-                      const res = props.onRedeemLicenseKey(redeemInput.trim().toUpperCase());
+                      const res = await props.onRedeemLicenseKey(redeemInput.trim().toUpperCase());
                       setRedeemStatus(res.message);
                       if (res.ok) setRedeemInput('');
                     }}
@@ -787,9 +904,154 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                       </button>
                     )}
                   </div>
+
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <span className="text-xs text-slate-500">Database snapshot</span>
+                    <a
+                      href="/api/backup/export"
+                      download="bazaargrid-backup.json"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline whitespace-nowrap"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download JSON Backup
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* Analytics Row: Top Searched Keywords + Listings by Category */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-base font-bold text-slate-900 flex items-center gap-2">
+                        <BarChart3 className="w-4 h-4 text-blue-700" />
+                        Top Searched Directory Keywords
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Aggregated live from directory, job, property, and PG searches.
+                      </p>
+                    </div>
+                    {canAccessAdminTab(effectiveRole, 'search_logs') && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectTab('search_logs')}
+                        className="text-xs font-semibold text-blue-700 hover:underline"
+                      >
+                        View Full Log
+                      </button>
+                    )}
+                  </div>
+                  {topKeywordStats.length === 0 ? (
+                    <p className="text-xs text-slate-500">No keyword searches recorded yet.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {(() => {
+                        const maxCount = Math.max(...topKeywordStats.map((k) => k.count), 1);
+                        return topKeywordStats.map((item) => (
+                          <div key={item.keyword} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs gap-2">
+                              <span className="font-medium text-slate-800 truncate">{item.keyword}</span>
+                              <span className="font-mono text-slate-500 tabular-nums shrink-0">
+                                {item.count} search{item.count > 1 ? 'es' : ''} · {item.lastDate}
+                              </span>
+                            </div>
+                            <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-blue-700 rounded-full transition-all"
+                                style={{ width: `${Math.max(8, Math.round((item.count / maxCount) * 100))}%` }}
+                              />
+                            </div>
+                          </div>
+                        ));
+                      })()}
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-base font-bold text-slate-900 flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-emerald-700" />
+                        Listings by Industry Category
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Live inventory breakdown and KYC verified coverage per category.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onSelectTab('my_businesses')}
+                      className="text-xs font-semibold text-blue-700 hover:underline"
+                    >
+                      Manage Directory
+                    </button>
+                  </div>
+                  {categoryStats.length === 0 ? (
+                    <p className="text-xs text-slate-500">No directory listings published yet.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {(() => {
+                        const maxCat = Math.max(...categoryStats.map((c) => c.count), 1);
+                        return categoryStats.map((item) => (
+                          <div key={item.category} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs gap-2">
+                              <span className="font-medium text-slate-800 truncate">{item.category}</span>
+                              <span className="font-mono text-slate-500 tabular-nums shrink-0">
+                                {item.count} total · {item.verified} verified
+                              </span>
+                            </div>
+                            <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-emerald-600 rounded-full transition-all"
+                                style={{ width: `${Math.max(12, Math.round((item.count / maxCat) * 100))}%` }}
+                              />
+                            </div>
+                          </div>
+                        ));
+                      })()}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
+          )}
+
+          {/* =========================================================
+           * TAB 1B: OWNER REVENUE, UPI PAYOUTS, COUPONS & GST INVOICES
+           * ========================================================= */}
+          {safeActiveTab === 'revenue' && isOwnerOrUp && (
+            <AdminRevenuePanel
+              settings={monetizationSettings}
+              coupons={coupons}
+              orders={billingOrders}
+              onSaveSettings={props.onSaveMonetizationSettings}
+              onVerifyOrder={props.onVerifyBillingOrder}
+              onRefundOrder={props.onRefundBillingOrder}
+              onAddCoupon={props.onAddCoupon}
+              onToggleCoupon={props.onToggleCoupon}
+              onDeleteCoupon={props.onDeleteCoupon}
+            />
+          )}
+
+          {/* =========================================================
+           * TAB 1C: GROWTH, REFERRALS, UTM MARKETING & SEO OPTIMIZER
+           * ========================================================= */}
+          {safeActiveTab === 'growth' && isAdminOrUp && (
+            <AdminGrowthPanel
+              activeWhiteLabel={
+                whiteLabels.find((w) => w.id === activeWhiteLabelId) || whiteLabels[0]
+              }
+              businesses={businesses}
+              billingOrders={billingOrders}
+              referrals={props.referrals}
+              trafficLogs={props.trafficLogs}
+              onCreateReferral={props.onCreateReferral}
+              onToggleReferral={props.onToggleReferral}
+              onDeleteReferral={props.onDeleteReferral}
+              onOpenEditBusiness={props.onOpenEditBusiness}
+            />
           )}
 
           {/* =========================================================
@@ -1110,7 +1372,7 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
 
                     {siteSavedMsg && <p className="text-xs font-medium text-emerald-700">{siteSavedMsg}</p>}
 
-                    <div className="flex flex-wrap gap-3 pt-2">
+                    <div className="flex flex-wrap gap-2.5 pt-2">
                       <button
                         type="submit"
                         className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800"
@@ -1125,11 +1387,112 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                         <Globe className="w-3.5 h-3.5" />
                         Launch Live Website
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => props.onCopyMicrositeLink(selectedSiteBiz)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 rounded-lg hover:bg-slate-200"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                        Copy Live Website Link
+                      </button>
                     </div>
                   </form>
 
                   <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-                    <h3 className="text-sm font-bold text-slate-900">DNS & Live Preview Summary</h3>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-slate-900">DNS & Live Preview Summary</h3>
+                      <button
+                        type="button"
+                        disabled={dnsCheckLoading || !(domainDraft.trim() || selectedSiteBiz.customDomain)}
+                        onClick={async () => {
+                          const targetDomain = normalizeDomain(
+                            domainDraft.trim() || selectedSiteBiz.customDomain || '',
+                          );
+                          if (!targetDomain) return;
+                          setDnsCheckLoading(true);
+                          try {
+                            const res = await props.onVerifyDomainDns(targetDomain, selectedSiteBiz.id);
+                            setDnsCheckResult(res);
+                          } catch {
+                            setDnsCheckResult({
+                              domain: targetDomain,
+                              valid: false,
+                              resolved: false,
+                              cnameRecords: [],
+                              aRecords: [],
+                              txtRecords: [],
+                              recommendedTarget: 'cname.bazaargrid.in',
+                              checkedAt: new Date().toISOString(),
+                              message: 'Could not reach DNS verification endpoint.',
+                            });
+                          } finally {
+                            setDnsCheckLoading(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${dnsCheckLoading ? 'animate-spin' : ''}`} />
+                        {dnsCheckLoading ? 'Checking DNS...' : 'Verify Live DNS'}
+                      </button>
+                    </div>
+
+                    {/* Live Interactive Mini-Browser Preview */}
+                    <div
+                      data-testid="website-builder-live-preview"
+                      className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 shadow-sm"
+                    >
+                      <div className="bg-slate-100 border-b border-slate-200 px-3 py-2 flex items-center gap-2">
+                        <span className="flex items-center gap-1 shrink-0" aria-hidden="true">
+                          <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                          <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                        </span>
+                        <div className="flex-1 min-w-0 bg-white border border-slate-200 rounded px-2.5 py-0.5 text-[11px] font-mono text-slate-600 truncate">
+                          https://{domainDraft.trim() || `${selectedSiteBiz.id}.bazaargrid.in`}
+                        </div>
+                      </div>
+                      <div className="relative h-36 bg-slate-900 overflow-hidden">
+                        <SafeImage
+                          src={selectedSiteBiz.bigPhotoUrl}
+                          alt={selectedSiteBiz.businessName}
+                          className="w-full h-full object-cover opacity-55"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-transparent" />
+                        <div className="absolute inset-x-4 bottom-3.5 text-white space-y-1">
+                          <div className="flex items-center gap-2 text-[11px] font-medium text-slate-200">
+                            <span>{selectedSiteBiz.category}</span>
+                            {selectedSiteBiz.verified && (
+                              <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                                <BadgeCheck className="w-3.5 h-3.5" />
+                                Verified
+                              </span>
+                            )}
+                          </div>
+                          <p className="font-display text-base font-bold leading-tight truncate">
+                            {selectedSiteBiz.businessName}
+                          </p>
+                          <p className="text-xs text-slate-200 line-clamp-1">
+                            {taglineDraft.trim() ||
+                              selectedSiteBiz.websiteTagline ||
+                              getCategoryTemplate(selectedSiteBiz.category).trustHighlight}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="p-3.5 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-slate-600">
+                          {selectedSiteBiz.city}, {selectedSiteBiz.state} · {selectedSiteBiz.services.length}{' '}
+                          services
+                        </span>
+                        <span
+                          className={`px-2.5 py-1 rounded-md text-white font-semibold text-[11px] ${
+                            getCategoryTemplate(selectedSiteBiz.category).accentBg
+                          }`}
+                        >
+                          {getCategoryTemplate(selectedSiteBiz.category).heroCta}
+                        </span>
+                      </div>
+                    </div>
+
                     <div className="p-4 bg-slate-950 text-slate-100 rounded-lg font-mono text-xs space-y-1.5">
                       <p className="text-slate-400">Domain Endpoint</p>
                       <p className="text-emerald-400">
@@ -1140,12 +1503,42 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                       <p className="text-slate-400 pt-2">SSL Certificate</p>
                       <p>Auto-provisioned TLS 1.3</p>
                     </div>
+
+                    {dnsCheckResult && (
+                      <div
+                        role="status"
+                        data-testid="dns-verification-result"
+                        className={`p-3.5 rounded-lg border text-xs space-y-1.5 ${
+                          dnsCheckResult.resolved
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                            : 'bg-amber-50 border-amber-200 text-amber-950'
+                        }`}
+                      >
+                        <p className="font-semibold">
+                          DNS Check ({dnsCheckResult.domain}):{' '}
+                          {dnsCheckResult.resolved ? 'Live DNS Records Found' : 'Pending DNS Propagation'}
+                        </p>
+                        <p>{dnsCheckResult.message}</p>
+                        {(dnsCheckResult.aRecords.length > 0 ||
+                          dnsCheckResult.cnameRecords.length > 0) && (
+                          <p className="font-mono text-[11px] opacity-90">
+                            {dnsCheckResult.cnameRecords.length > 0
+                              ? `CNAME: ${dnsCheckResult.cnameRecords.join(', ')}`
+                              : ''}
+                            {dnsCheckResult.aRecords.length > 0
+                              ? `${dnsCheckResult.cnameRecords.length > 0 ? ' · ' : ''}A: ${dnsCheckResult.aRecords.join(', ')}`
+                              : ''}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     <div className="text-xs text-slate-600 space-y-1.5">
                       <p>
                         Included blocks: Big Hero Photo, {selectedSiteBiz.services.length} Service Cards,
                         Experience ({selectedSiteBiz.experienceStartYear}–Present), Open/Close Timings,
-                        {selectedSiteBiz.videoUrl ? ' YouTube Video Embed,' : ''} Call Now, WhatsApp Chat,
-                        and Direct Lead Form.
+                        {selectedSiteBiz.videoUrl ? ' YouTube Video Embed,' : ''} Customer Reviews, Call
+                        Now, WhatsApp Chat, and Direct Lead Form.
                       </p>
                     </div>
                   </div>
@@ -1160,9 +1553,14 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
           {safeActiveTab === 'inquiries' && (
             <AdminInquiriesPanel
               inquiries={inquiries}
+              serviceBookings={props.serviceBookings}
+              quoteRequests={props.quoteRequests}
               responderName={userProfile.displayName}
               onReplyInquiry={props.onReplyInquiry}
               onResolveInquiry={props.onResolveInquiry}
+              onUpdateInquiryStage={props.onUpdateInquiryStage}
+              onUpdateBookingStatus={props.onUpdateBookingStatus}
+              onUpdateQuoteStatus={props.onUpdateQuoteStatus}
             />
           )}
 
@@ -1371,18 +1769,69 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                       />
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-1">
+                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
+                    <p className="font-semibold text-slate-800 flex items-center gap-1.5">
+                      <Server className="w-3.5 h-3.5 text-blue-700" />
+                      Gateway Mode:{' '}
+                      <span
+                        className={
+                          gatewayStatus.whatsappLiveConfigured ? 'text-emerald-700' : 'text-slate-700'
+                        }
+                      >
+                        {gatewayStatus.whatsappLiveConfigured
+                          ? 'Live Meta Cloud API'
+                          : 'Verified Sandbox Gateway'}
+                      </span>
+                    </p>
+                    <p className="text-slate-500">
+                      SMS Relay:{' '}
+                      {gatewayStatus.smsLiveConfigured ? 'Live MSG91 API' : 'Built-in Sandbox'} ·
+                      {gatewayStatus.whatsappLiveConfigured || gatewayStatus.smsLiveConfigured
+                        ? ' Live provider credentials active on server.'
+                        : ' Works out-of-the-box — connect live WhatsApp/SMS credentials anytime later.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     {apiSaved ? (
                       <span className="text-xs text-emerald-700">Gateway settings saved</span>
                     ) : (
                       <span className="text-xs text-slate-500">1 credit deducted per dispatch</span>
                     )}
-                    <button
-                      type="submit"
-                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800"
-                    >
-                      Save API
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={testingGateway}
+                        onClick={async () => {
+                          setTestingGateway(true);
+                          try {
+                            const receipt = await props.onTestGateway(
+                              userProfile.phone || '+91 98234 55110',
+                              'whatsapp_api',
+                            );
+                            if (receipt) {
+                              setDispatchReceipt({
+                                messageId: receipt.messageId,
+                                gateway: `${receipt.gateway}`,
+                                creditsDeducted: receipt.creditsDeducted,
+                                summary: `Gateway test ping to ${receipt.recipientPhone}`,
+                                timestamp: receipt.createdAt.slice(0, 19).replace('T', ' '),
+                              });
+                            }
+                          } finally {
+                            setTestingGateway(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 rounded-lg hover:bg-slate-200 disabled:opacity-50"
+                      >
+                        {testingGateway ? 'Pinging...' : 'Test Gateway Ping'}
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800"
+                      >
+                        Save API
+                      </button>
+                    </div>
                   </div>
                 </form>
               </div>
@@ -1399,15 +1848,21 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                   <button
                     type="button"
                     disabled={bulkPlan.dispatchable === 0}
-                    onClick={() => {
-                      const res = props.onSendAllDueReminders();
+                    onClick={async () => {
+                      const res = await props.onSendAllDueReminders();
                       if (res.dispatched > 0) {
                         setDispatchReceipt({
-                          messageId: `WAMID-${Date.now().toString(36).toUpperCase()}`,
-                          gateway: `${apiSettings.whatsappProvider} / ${apiSettings.smsSenderId}`,
+                          messageId:
+                            res.receipt?.messageId ||
+                            `WAMID-${Date.now().toString(36).toUpperCase()}`,
+                          gateway:
+                            res.receipt?.gateway ||
+                            `${apiSettings.whatsappProvider} / ${apiSettings.smsSenderId}`,
                           creditsDeducted: res.dispatched,
                           summary: `Dispatched ${res.dispatched} scheduled reminder${res.dispatched > 1 ? 's' : ''}`,
-                          timestamp: new Date().toISOString().slice(0, 19).replace('T', ' '),
+                          timestamp: (res.receipt?.createdAt || new Date().toISOString())
+                            .slice(0, 19)
+                            .replace('T', ' '),
                         });
                       }
                     }}
@@ -1462,17 +1917,22 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                             <button
                               type="button"
                               disabled={userProfile.whatsappBalance <= 0}
-                              onClick={() => {
-                                props.onSendReminderNow(r);
+                              onClick={async () => {
+                                const receipt = await props.onSendReminderNow(r);
                                 setDispatchReceipt({
-                                  messageId: `WAMID-${Date.now().toString(36).toUpperCase()}`,
+                                  messageId:
+                                    receipt?.messageId ||
+                                    `WAMID-${Date.now().toString(36).toUpperCase()}`,
                                   gateway:
-                                    r.channel === 'sms_api'
+                                    receipt?.gateway ||
+                                    (r.channel === 'sms_api'
                                       ? `${apiSettings.smsProvider} (${apiSettings.smsSenderId})`
-                                      : apiSettings.whatsappProvider,
-                                  creditsDeducted: 1,
+                                      : apiSettings.whatsappProvider),
+                                  creditsDeducted: receipt?.creditsDeducted ?? 1,
                                   summary: `Sent to ${r.customerName} (${r.customerPhone})`,
-                                  timestamp: new Date().toISOString().slice(0, 19).replace('T', ' '),
+                                  timestamp: (receipt?.createdAt || new Date().toISOString())
+                                    .slice(0, 19)
+                                    .replace('T', ' '),
                                 });
                               }}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:bg-slate-300"
@@ -1542,14 +2002,18 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                         <button
                           type="button"
                           disabled={userProfile.whatsappBalance <= 0}
-                          onClick={() => {
-                            props.onSendReminderNow(r);
+                          onClick={async () => {
+                            const receipt = await props.onSendReminderNow(r);
                             setDispatchReceipt({
-                              messageId: `WAMID-${Date.now().toString(36).toUpperCase()}`,
-                              gateway: apiSettings.whatsappProvider,
-                              creditsDeducted: 1,
+                              messageId:
+                                receipt?.messageId ||
+                                `WAMID-${Date.now().toString(36).toUpperCase()}`,
+                              gateway: receipt?.gateway || apiSettings.whatsappProvider,
+                              creditsDeducted: receipt?.creditsDeducted ?? 1,
                               summary: `Sent to ${r.customerName}`,
-                              timestamp: new Date().toISOString().slice(0, 19).replace('T', ' '),
+                              timestamp: (receipt?.createdAt || new Date().toISOString())
+                                .slice(0, 19)
+                                .replace('T', ' '),
                             });
                           }}
                           className="inline-flex items-center gap-1 px-3 py-1.5 font-semibold text-white bg-emerald-700 rounded-md disabled:bg-slate-300"
@@ -1577,6 +2041,54 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* Persisted Server Delivery Receipts */}
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="px-5 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Server Delivery Receipts</h3>
+                    <p className="text-xs text-slate-500">
+                      Persisted WhatsApp & SMS gateway receipts recorded by the backend server.
+                    </p>
+                  </div>
+                  <span className="text-xs font-mono text-slate-600 tabular-nums">
+                    {deliveryReceipts.length} logged
+                  </span>
+                </div>
+                {deliveryReceipts.length === 0 ? (
+                  <p className="p-5 text-xs text-slate-500">
+                    No gateway dispatches logged yet. Click Test Gateway Ping or Send on a reminder.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-200" data-testid="delivery-receipts-list">
+                    {deliveryReceipts.slice(0, 12).map((rcpt) => (
+                      <div
+                        key={rcpt.id}
+                        className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="space-y-0.5 min-w-0">
+                          <p className="font-semibold text-slate-900 truncate">
+                            {rcpt.recipientName} ({rcpt.recipientPhone}) ·{' '}
+                            <span className="font-mono text-slate-600">{rcpt.messageId}</span>
+                          </p>
+                          <p className="text-slate-500 truncate">
+                            {rcpt.gateway} · {rcpt.channel.replace('_', ' ').toUpperCase()} ·{' '}
+                            {rcpt.summary}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
+                          <span className="text-emerald-700 font-semibold">
+                            -{rcpt.creditsDeducted} cr
+                          </span>
+                          <span className="text-slate-400">
+                            {rcpt.createdAt.slice(0, 16).replace('T', ' ')}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -2114,6 +2626,14 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
                   <Download className="w-4 h-4" />
                   Export Search Keywords ({searchLogs.length})
                 </button>
+                <a
+                  href="/api/backup/export"
+                  download="bazaargrid-backup.json"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100"
+                >
+                  <Download className="w-4 h-4" />
+                  Download Full Platform JSON Backup
+                </a>
               </div>
 
               <div className="border-t border-slate-200 pt-5 space-y-3">
@@ -2172,240 +2692,24 @@ export function AdminWorkspace(props: AdminWorkspaceProps) {
               effectiveRole={effectiveRole}
               onAddUser={props.onAddManagedUser}
               onUpdateUser={props.onUpdateManagedUser}
+              onDeleteUser={props.onDeleteManagedUser}
             />
           )}
 
           {/* =========================================================
-           * TAB 10: WHITE LABELING & WEBVIEW / ANDROID / IOS CONFIG
+           * TAB 10: WEBSITE, PWA, PLAY STORE TWA & WHITE LABELING
            * ========================================================= */}
           {safeActiveTab === 'white_label' && isOwnerOrUp && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!wlBrand.trim() || !wlDomain.trim()) return;
-                    props.onCreateWhiteLabel({
-                      id: `wl_${Date.now()}`,
-                      brandName: wlBrand.trim(),
-                      domain: normalizeDomain(wlDomain),
-                      accentHex: wlAccent,
-                      supportPhone: wlPhone.trim(),
-                      androidPackageId: wlAndroid.trim(),
-                      iosBundleId: wlIos.trim(),
-                      webviewUrl: `https://${normalizeDomain(wlDomain)}?mode=webview`,
-                      active: true,
-                      createdBy: userProfile.uid,
-                      createdAt: new Date().toISOString(),
-                    });
-                    setWlBrand('');
-                    setWlDomain('');
-                  }}
-                  className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-4"
-                >
-                  <h2 className="font-display text-lg font-bold text-slate-900">
-                    Create White-Label Brand
-                  </h2>
-                  <p className="text-xs text-slate-600">
-                    Spin up branded portals with Mobile Responsive WebView, Android APK package ID,
-                    and iOS Bundle ID.
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Brand Name (e.g. PuneBiz) *"
-                      value={wlBrand}
-                      onChange={(e) => setWlBrand(e.target.value)}
-                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Portal Domain (e.g. punebiz.in) *"
-                      value={wlDomain}
-                      onChange={(e) => setWlDomain(e.target.value)}
-                      className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
-                    />
-                    <div className="flex items-center gap-2 border border-slate-300 rounded-lg px-3 py-1.5">
-                      <label htmlFor="wl-color" className="text-xs text-slate-600">
-                        Accent
-                      </label>
-                      <input
-                        id="wl-color"
-                        type="color"
-                        value={wlAccent}
-                        onChange={(e) => setWlAccent(e.target.value)}
-                        className="w-8 h-6 border-0 bg-transparent cursor-pointer"
-                      />
-                      <span className="text-xs font-mono text-slate-700">{wlAccent}</span>
-                    </div>
-                    <input
-                      type="tel"
-                      placeholder="Support Phone"
-                      value={wlPhone}
-                      onChange={(e) => setWlPhone(e.target.value)}
-                      className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Android Package ID"
-                      value={wlAndroid}
-                      onChange={(e) => setWlAndroid(e.target.value)}
-                      className="px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg"
-                    />
-                    <input
-                      type="text"
-                      placeholder="iOS Bundle ID"
-                      value={wlIos}
-                      onChange={(e) => setWlIos(e.target.value)}
-                      className="px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800"
-                  >
-                    Create White-Label Tenant
-                  </button>
-                </form>
-
-                {/* Software Deployment Wrapper Spec (WebView | Android | iOS) */}
-                <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <Smartphone className="w-4 h-4 text-blue-700" />
-                      Software Type: WebView | Android | iOS
-                    </h3>
-                    <div className="inline-flex bg-slate-100 p-0.5 rounded-lg text-xs">
-                      {(['webview', 'android', 'ios'] as const).map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setDevicePreview(m)}
-                          className={`px-2.5 py-1 rounded-md capitalize ${
-                            devicePreview === m ? 'bg-white text-slate-900 shadow-sm font-medium' : 'text-slate-600'
-                          }`}
-                        >
-                          {m === 'ios' ? 'iOS' : m === 'webview' ? 'WebView' : 'Android'}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {(() => {
-                    const activeWl =
-                      whiteLabels.find((w) => w.id === activeWhiteLabelId) || whiteLabels[0];
-                    return (
-                      <div className="space-y-4">
-                        <div className="p-4 bg-slate-950 text-slate-200 rounded-lg font-mono text-xs space-y-2">
-                          <p className="text-slate-400">Active Tenant: {activeWl.brandName}</p>
-                          {devicePreview === 'webview' && (
-                            <>
-                              <p>Entry URL: {activeWl.webviewUrl}</p>
-                              <p>Viewport: Mobile-first responsive SPA + Safe-Area Insets</p>
-                              <p>Deep Links: tel:, https://wa.me/, Custom One-Page Domains</p>
-                            </>
-                          )}
-                          {devicePreview === 'android' && (
-                            <>
-                              <p>ApplicationId: {activeWl.androidPackageId}</p>
-                              <p>Wrapper: Android WebView / TWA (Chrome Custom Tabs)</p>
-                              <p>Intent Bridges: WhatsApp API, Phone Dialer, File Upload</p>
-                            </>
-                          )}
-                          {devicePreview === 'ios' && (
-                            <>
-                              <p>Bundle Identifier: {activeWl.iosBundleId}</p>
-                              <p>Wrapper: WKWebView + Universal Links ({activeWl.domain})</p>
-                              <p>Permissions: Camera/Photo Picker for Business Gallery</p>
-                            </>
-                          )}
-                        </div>
-
-                        {/* Live Branded Mobile App Shell Preview */}
-                        <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 flex flex-col sm:flex-row items-center gap-4">
-                          <div className="w-44 rounded-2xl border-2 border-slate-800 bg-white overflow-hidden shadow-sm shrink-0">
-                            <div
-                              className="px-3 py-2 text-white flex items-center justify-between text-[11px] font-bold"
-                              style={{ backgroundColor: activeWl.accentHex }}
-                            >
-                              <span className="truncate">{activeWl.brandName}</span>
-                              <span className="uppercase text-[9px] opacity-85">{devicePreview}</span>
-                            </div>
-                            <div className="p-2.5 space-y-2 text-[10px]">
-                              <div className="h-5 rounded bg-slate-100 border border-slate-200 px-2 flex items-center text-slate-400">
-                                Search city / category...
-                              </div>
-                              <div className="grid grid-cols-2 gap-1.5">
-                                <div className="p-1.5 rounded bg-slate-50 border border-slate-200 font-semibold text-slate-800">
-                                  Directory
-                                </div>
-                                <div className="p-1.5 rounded bg-slate-50 border border-slate-200 font-semibold text-slate-800">
-                                  Jobs & PG
-                                </div>
-                              </div>
-                              <div className="pt-1 border-t border-slate-100 text-[9px] font-mono text-slate-500 truncate">
-                                {activeWl.domain}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="text-xs text-slate-600 space-y-1">
-                            <p className="font-semibold text-slate-900">
-                              Live White-Label Shell Preview
-                            </p>
-                            <p>
-                              Brand color <span className="font-mono text-slate-800">{activeWl.accentHex}</span>{' '}
-                              and domain <span className="font-mono text-slate-800">{activeWl.domain}</span>{' '}
-                              automatically apply across Web, Android APK, and iOS IPA builds.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* Active White-Label List */}
-              <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
-                {whiteLabels.map((wl) => {
-                  const isActive = wl.id === activeWhiteLabelId;
-                  return (
-                    <div
-                      key={wl.id}
-                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span
-                          className="w-8 h-8 rounded-lg shrink-0"
-                          style={{ backgroundColor: wl.accentHex }}
-                          aria-hidden="true"
-                        />
-                        <div className="text-xs">
-                          <p className="text-sm font-bold text-slate-900">{wl.brandName}</p>
-                          <p className="font-mono text-slate-600">
-                            {wl.domain} · Android: {wl.androidPackageId} · iOS: {wl.iosBundleId}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={isActive}
-                        onClick={() => props.onActivateWhiteLabel(wl.id)}
-                        className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap ${
-                          isActive
-                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                            : 'bg-slate-900 text-white hover:bg-slate-800'
-                        }`}
-                      >
-                        {isActive ? 'Live Active Brand' : 'Preview This Brand'}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <AdminLaunchCenterPanel
+              whiteLabels={whiteLabels}
+              activeWhiteLabelId={activeWhiteLabelId}
+              userUid={userProfile.uid}
+              liveBusinessesCount={businesses.length}
+              liveMicrositesCount={businesses.filter((b) => b.websiteEnabled).length}
+              onCreateWhiteLabel={props.onCreateWhiteLabel}
+              onActivateWhiteLabel={props.onActivateWhiteLabel}
+              onUpdateWhiteLabel={props.onUpdateWhiteLabel}
+            />
           )}
 
           {/* =========================================================

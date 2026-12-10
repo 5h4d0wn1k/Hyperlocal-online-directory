@@ -44,4 +44,13 @@ test('Dirty Dozen security gates exist in firestore.rules', () => {
   assert.match(rules, /match \/search_logs\/\{logId\}[\s\S]*allow list: if isSubAdmin\(\);/);
   // 9. Owner-only license keys
   assert.match(rules, /match \/license_keys\/\{keyId\}[\s\S]*allow create: if isValidId\(keyId\)\s*&& isOwnerRole\(\)/);
+  // 10. PII isolation for home service bookings and Sulekha quote requests
+  assert.match(
+    rules,
+    /match \/service_bookings\/\{bookingId\}[\s\S]*allow get: if isValidId\(bookingId\) && \(isOwner\(existing\(\)\.ownerId\) \|\| isSubAdmin\(\)\);/,
+  );
+  assert.match(
+    rules,
+    /match \/quote_requests\/\{quoteId\}[\s\S]*allow get: if isValidId\(quoteId\) && \(isOwner\(existing\(\)\.ownerId\) \|\| isSubAdmin\(\)\);/,
+  );
 });

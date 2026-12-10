@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import type {
   AdCampaign,
@@ -18,17 +19,42 @@ import type {
   SearchKeywordLog,
   ServiceReminder,
   WhiteLabelTenant,
-} from './src/types/directory';
+} from './src/types/directory.ts';
 import {
   aggregateTopKeywords,
   formatIsoDate,
   isSafeHttpUrl,
   normalizeDomain,
   validateDomainName,
-} from './src/utils/domain';
-import { DirectoryStore } from './server/store';
-import { verifyCustomDomainDns } from './server/dns';
-import { dispatchMessageViaGateway, getGatewayStatus } from './server/messaging';
+} from './src/utils/domain.ts';
+import { DirectoryStore } from './server/store.ts';
+import { verifyCustomDomainDns } from './server/dns.ts';
+import { dispatchMessageViaGateway, getGatewayStatus } from './server/messaging.ts';
+import { buildOrdersCsv, computeRevenueMetrics } from './src/utils/billing.ts';
+import {
+  buildAssetLinksJson,
+  buildPlayStoreTwaManifest,
+  buildRobotsTxt,
+  buildSitemapXml,
+} from './src/utils/seo.ts';
+import { computeGrowthMetrics } from './src/utils/growth.ts';
+import type {
+  BillingCycle,
+  BillingItemType,
+  BookingStatus,
+  DeviceCategory,
+  LeadStage,
+  PaymentMethod,
+  QuoteStatus,
+  QuoteUrgency,
+} from './src/types/directory.ts';
+import { HOME_SERVICE_PACKAGES } from './src/utils/services.ts';
+import {
+  extractBearerToken,
+  revokeSessionToken,
+  signSessionToken,
+  verifySessionToken,
+} from './server/auth.ts';
 
 export function createApp(store = new DirectoryStore()) {
   const app = express();
@@ -56,6 +82,8 @@ export function createApp(store = new DirectoryStore()) {
         properties: store.getState().properties.length,
         inquiries: store.getState().inquiries.length,
         reminders: store.getState().reminders.length,
+        bookings: (store.getState().serviceBookings || []).length,
+        quotes: (store.getState().quoteRequests || []).length,
       },
     });
   });
@@ -74,6 +102,89 @@ export function createApp(store = new DirectoryStore()) {
         deliveredReceipts: state.deliveryReceipts.length,
       },
     });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Account Authentication (scrypt + HMAC-SHA256 Bearer Tokens)
+  // ---------------------------------------------------------------------------
+  app.post('/api/auth/register', (req: Request, res: Response) => {
+    const body = (req.body || {}) as {
+      displayName?: string;
+      email?: string;
+      phone?: string;
+      password?: string;
+    };
+    const result = store.registerAccount({
+      displayName: String(body.displayName || ''),
+      email: String(body.email || ''),
+      phone: typeof body.phone === 'string' ? body.phone : undefined,
+      password: String(body.password || ''),
+    });
+    if (!result.ok || !result.userProfile) {
+      res.status(400).json({ error: result.error || 'Registration failed.' });
+      return;
+    }
+    const token = signSessionToken({
+      uid: result.userProfile.uid,
+      email: result.userProfile.email,
+      role: result.userProfile.role,
+      displayName: result.userProfile.displayName,
+      planTier: result.userProfile.planTier,
+    });
+    res.status(201).json({
+      ok: true,
+      token,
+      userProfile: result.userProfile,
+      managedUser: result.managedUser,
+    });
+  });
+
+  app.post('/api/auth/login', (req: Request, res: Response) => {
+    const body = (req.body || {}) as { email?: string; password?: string };
+    const result = store.authenticateAccount(String(body.email || ''), String(body.password || ''));
+    if (!result.ok || !result.userProfile) {
+      res.status(401).json({ error: result.error || 'Invalid email or password.' });
+      return;
+    }
+    const token = signSessionToken({
+      uid: result.userProfile.uid,
+      email: result.userProfile.email,
+      role: result.userProfile.role,
+      displayName: result.userProfile.displayName,
+      planTier: result.userProfile.planTier,
+    });
+    res.json({
+      ok: true,
+      token,
+      userProfile: result.userProfile,
+    });
+  });
+
+  app.get('/api/auth/me', (req: Request, res: Response) => {
+    const token = extractBearerToken(req.headers.authorization);
+    if (!token) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const payload = verifySessionToken(token);
+    if (!payload) {
+      res.status(401).json({ error: 'Session expired or invalid.' });
+      return;
+    }
+    const userProfile = store.getAccountProfileByUid(payload.uid);
+    if (!userProfile) {
+      res.status(401).json({ error: 'Account no longer active.' });
+      return;
+    }
+    res.json({ ok: true, userProfile });
+  });
+
+  app.post('/api/auth/logout', (req: Request, res: Response) => {
+    const token = extractBearerToken(req.headers.authorization);
+    if (token) {
+      revokeSessionToken(token);
+    }
+    res.json({ ok: true });
   });
 
   // ---------------------------------------------------------------------------
@@ -205,6 +316,35 @@ export function createApp(store = new DirectoryStore()) {
       return;
     }
     res.status(201).json({ review });
+  });
+
+  app.patch('/api/businesses/:id/reviews/:reviewId/reply', (req: Request, res: Response) => {
+    const businessId = String(req.params.id || '');
+    const reviewId = String(req.params.reviewId || '');
+    const replyText = String(req.body?.replyText || '').trim();
+    if (replyText.length < 2) {
+      res.status(400).json({ error: 'Reply text must be at least 2 characters.' });
+      return;
+    }
+    const review = store.replyToBusinessReview(businessId, reviewId, replyText);
+    if (!review) {
+      res.status(404).json({ error: 'Business or review not found.' });
+      return;
+    }
+    res.json({ review });
+  });
+
+  app.post('/api/businesses/:id/engage', (req: Request, res: Response) => {
+    const businessId = String(req.params.id || '');
+    const rawMetric = String(req.body?.metric || 'view');
+    const metric =
+      rawMetric === 'call' || rawMetric === 'whatsapp' ? rawMetric : 'view';
+    const business = store.recordBusinessEngagement(businessId, metric);
+    if (!business) {
+      res.status(404).json({ error: 'Business not found.' });
+      return;
+    }
+    res.json({ business });
   });
 
   // ---------------------------------------------------------------------------
@@ -476,6 +616,25 @@ export function createApp(store = new DirectoryStore()) {
     res.json({ thread });
   });
 
+  app.patch('/api/inquiries/:id/stage', (req: Request, res: Response) => {
+    const leadStage = String(req.body?.leadStage || '') as LeadStage;
+    const rawDeal = req.body?.dealValueInr;
+    const dealValueInr =
+      rawDeal !== undefined && rawDeal !== null && rawDeal !== ''
+        ? Number(rawDeal)
+        : undefined;
+    const thread = store.updateInquiryStage(
+      String(req.params.id || ''),
+      leadStage,
+      dealValueInr,
+    );
+    if (!thread) {
+      res.status(400).json({ error: 'Invalid lead stage or inquiry thread not found.' });
+      return;
+    }
+    res.json({ thread });
+  });
+
   // ---------------------------------------------------------------------------
   // KYC, Search Logs, License Keys, White Labels, Team Users & Config
   // ---------------------------------------------------------------------------
@@ -588,6 +747,69 @@ export function createApp(store = new DirectoryStore()) {
     });
   });
 
+  app.patch('/api/white-labels/:id', (req: Request, res: Response) => {
+    const updated = store.updateWhiteLabel(String(req.params.id || ''), req.body || {});
+    if (!updated) {
+      res.status(404).json({ error: 'White-label tenant not found.' });
+      return;
+    }
+    res.json({ tenant: updated });
+  });
+
+  app.get('/api/whitelabel/:id/twa-manifest.json', (req: Request, res: Response) => {
+    const tenant = store.getState().whiteLabels.find((w) => w.id === req.params.id);
+    if (!tenant) {
+      res.status(404).json({ error: 'White-label tenant not found.' });
+      return;
+    }
+    const hostOrigin =
+      process.env.APP_URL || `${req.protocol}://${req.get('host') || tenant.domain}`;
+    const twa = buildPlayStoreTwaManifest({
+      tenant,
+      hostOrigin,
+      sha256Fingerprint: tenant.androidSha256Fingerprint,
+    });
+    res.setHeader('Content-Disposition', `attachment; filename="${tenant.id}-twa-manifest.json"`);
+    res.json(twa);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Website SEO & Google Play Store Digital Asset Links (TWA)
+  // ---------------------------------------------------------------------------
+  app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
+    const state = store.getState();
+    const activeTenant =
+      state.whiteLabels.find((w) => w.id === state.activeWhiteLabelId) || state.whiteLabels[0];
+    const links = buildAssetLinksJson({
+      androidPackageId: activeTenant?.androidPackageId || 'com.bazaargrid.directory',
+      sha256Fingerprints: activeTenant?.androidSha256Fingerprint
+        ? [activeTenant.androidSha256Fingerprint]
+        : [],
+    });
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.json(links);
+  });
+
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const state = store.getState();
+    const origin = process.env.APP_URL || `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    const xml = buildSitemapXml({
+      origin,
+      businesses: state.businesses,
+      jobs: state.jobs,
+      properties: state.properties,
+      news: state.news,
+    });
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.send(xml);
+  });
+
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const origin = process.env.APP_URL || `${req.protocol}://${req.get('host') || 'localhost:3000'}`;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.send(buildRobotsTxt(origin));
+  });
+
   app.post('/api/users', (req: Request, res: Response) => {
     const user = req.body as ManagedUser;
     if (!user?.displayName || !user?.email) {
@@ -604,6 +826,15 @@ export function createApp(store = new DirectoryStore()) {
       return;
     }
     res.json({ user: updated });
+  });
+
+  app.delete('/api/users/:id', (req: Request, res: Response) => {
+    const result = store.deleteManagedUser(String(req.params.id || ''));
+    if (!result.ok) {
+      res.status(result.error === 'User not found.' ? 404 : 400).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true });
   });
 
   app.patch('/api/feature-locks/:key', (req: Request, res: Response) => {
@@ -672,23 +903,366 @@ export function createApp(store = new DirectoryStore()) {
     res.json({ ok: true, state });
   });
 
+  // ---------------------------------------------------------------------------
+  // SaaS Monetization, Checkout, Coupons, UPI Verification & Accounting CSV
+  // ---------------------------------------------------------------------------
+  app.post('/api/billing/quote', (req: Request, res: Response) => {
+    const itemType = String(req.body?.itemType || '') as BillingItemType;
+    const itemId = String(req.body?.itemId || '');
+    const billingCycle = (req.body?.billingCycle as BillingCycle) || 'yearly';
+    const couponCode = typeof req.body?.couponCode === 'string' ? req.body.couponCode : undefined;
+    const quoted = store.quoteCheckout({ itemType, itemId, billingCycle, couponCode });
+    if (!quoted.ok) {
+      res.status(400).json({ error: quoted.error });
+      return;
+    }
+    res.json({ item: quoted.item, quote: quoted.quote });
+  });
+
+  app.post('/api/billing/checkout', (req: Request, res: Response) => {
+    const result = store.createCheckoutOrder({
+      itemType: String(req.body?.itemType || '') as BillingItemType,
+      itemId: String(req.body?.itemId || ''),
+      billingCycle: (req.body?.billingCycle as BillingCycle) || 'yearly',
+      couponCode: typeof req.body?.couponCode === 'string' ? req.body.couponCode : undefined,
+      paymentMethod: (req.body?.paymentMethod as PaymentMethod) || 'upi_qr',
+      paymentReference:
+        typeof req.body?.paymentReference === 'string' ? req.body.paymentReference : undefined,
+      buyerName: String(req.body?.buyerName || ''),
+      buyerPhone: String(req.body?.buyerPhone || ''),
+      buyerEmail: typeof req.body?.buyerEmail === 'string' ? req.body.buyerEmail : undefined,
+      adTitle: typeof req.body?.adTitle === 'string' ? req.body.adTitle : undefined,
+      adSubtitle: typeof req.body?.adSubtitle === 'string' ? req.body.adSubtitle : undefined,
+    });
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.status(201).json(result);
+  });
+
+  app.patch('/api/billing/orders/:id/verify', (req: Request, res: Response) => {
+    const decision = req.body?.decision;
+    if (decision !== 'paid' && decision !== 'rejected') {
+      res.status(400).json({ error: 'Decision must be paid or rejected.' });
+      return;
+    }
+    const result = store.verifyBillingOrder(String(req.params.id || ''), decision);
+    if (!result.ok) {
+      res.status(result.error === 'Order not found.' ? 404 : 400).json({ error: result.error });
+      return;
+    }
+    res.json(result);
+  });
+
+  app.post('/api/billing/orders/:id/refund', (req: Request, res: Response) => {
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason : undefined;
+    const result = store.refundBillingOrder(String(req.params.id || ''), reason);
+    if (!result.ok) {
+      res.status(result.error === 'Order not found.' ? 404 : 400).json({ error: result.error });
+      return;
+    }
+    res.json(result);
+  });
+
+  app.put('/api/billing/settings', (req: Request, res: Response) => {
+    const settings = store.updateMonetizationSettings(req.body || {});
+    res.json({
+      monetizationSettings: {
+        ...settings,
+        razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+        stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
+      },
+    });
+  });
+
+  app.post('/api/billing/coupons', (req: Request, res: Response) => {
+    const discountType = req.body?.discountType === 'flat' ? 'flat' : 'percent';
+    const result = store.addCoupon({
+      code: String(req.body?.code || ''),
+      discountType,
+      value: Number(req.body?.value || 0),
+      minOrderInr: Number(req.body?.minOrderInr || 0),
+      maxUses: Number(req.body?.maxUses || 100),
+    });
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.status(201).json({ coupon: result.coupon });
+  });
+
+  app.patch('/api/billing/coupons/:id/toggle', (req: Request, res: Response) => {
+    const coupon = store.toggleCoupon(String(req.params.id || ''));
+    if (!coupon) {
+      res.status(404).json({ error: 'Coupon not found.' });
+      return;
+    }
+    res.json({ coupon });
+  });
+
+  app.delete('/api/billing/coupons/:id', (req: Request, res: Response) => {
+    const ok = store.deleteCoupon(String(req.params.id || ''));
+    if (!ok) {
+      res.status(404).json({ error: 'Coupon not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.get('/api/billing/summary', (_req: Request, res: Response) => {
+    const state = store.getState();
+    res.json({
+      metrics: computeRevenueMetrics(state.billingOrders),
+      razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+      stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
+    });
+  });
+
+  app.get('/api/billing/export-csv', (_req: Request, res: Response) => {
+    const csv = buildOrdersCsv(store.getState().billingOrders);
+    const dateStamp = formatIsoDate();
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="bazaargrid-revenue-${dateStamp}.csv"`);
+    res.send(csv);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Growth, Affiliate Referrals & Multi-Device Traffic Attribution
+  // ---------------------------------------------------------------------------
+  app.get('/api/growth/analytics', (_req: Request, res: Response) => {
+    const state = store.getState();
+    res.json({
+      metrics: computeGrowthMetrics(
+        state.referrals || [],
+        state.trafficLogs || [],
+        state.billingOrders || [],
+        state.businesses || [],
+      ),
+      referrals: state.referrals || [],
+      trafficLogs: state.trafficLogs || [],
+    });
+  });
+
+  app.post('/api/growth/referrals', (req: Request, res: Response) => {
+    const body = (req.body || {}) as {
+      partnerName?: string;
+      partnerPhone?: string;
+      city?: string;
+      commissionPercent?: number;
+      code?: string;
+    };
+    const result = store.createReferral({
+      partnerName: String(body.partnerName || ''),
+      partnerPhone: String(body.partnerPhone || ''),
+      city: String(body.city || 'All India'),
+      commissionPercent: Number(body.commissionPercent || 15),
+      code: body.code ? String(body.code) : undefined,
+    });
+    if (!result.ok || !result.referral) {
+      res.status(400).json({ error: result.error || 'Unable to create referral partner.' });
+      return;
+    }
+    res.status(201).json({ referral: result.referral });
+  });
+
+  app.patch('/api/growth/referrals/:id/toggle', (req: Request, res: Response) => {
+    const referral = store.toggleReferral(String(req.params.id || ''));
+    if (!referral) {
+      res.status(404).json({ error: 'Referral partner not found.' });
+      return;
+    }
+    res.json({ referral });
+  });
+
+  app.delete('/api/growth/referrals/:id', (req: Request, res: Response) => {
+    const ok = store.deleteReferral(String(req.params.id || ''));
+    if (!ok) {
+      res.status(404).json({ error: 'Referral partner not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.post('/api/growth/visit', (req: Request, res: Response) => {
+    const body = (req.body || {}) as {
+      source?: string;
+      medium?: string;
+      campaign?: string;
+      referralCode?: string;
+      device?: DeviceCategory;
+      landingView?: string;
+    };
+    const tracked = store.trackTrafficVisit({
+      source: body.source ? String(body.source) : undefined,
+      medium: body.medium ? String(body.medium) : undefined,
+      campaign: body.campaign ? String(body.campaign) : undefined,
+      referralCode: body.referralCode ? String(body.referralCode) : undefined,
+      device: body.device,
+      landingView: body.landingView ? String(body.landingView) : undefined,
+    });
+    res.status(201).json(tracked);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Home Services Rate Card Catalog, Instant Bookings & Sulekha Quotes
+  // ---------------------------------------------------------------------------
+  app.get('/api/services/catalog', (_req: Request, res: Response) => {
+    res.json({ packages: HOME_SERVICE_PACKAGES });
+  });
+
+  app.get('/api/bookings', (req: Request, res: Response) => {
+    const statusFilter = typeof req.query.status === 'string' ? req.query.status : '';
+    const cityFilter = typeof req.query.city === 'string' ? req.query.city.toLowerCase() : '';
+    let list = store.getState().serviceBookings || [];
+    if (statusFilter && statusFilter !== 'all') {
+      list = list.filter((b) => b.status === statusFilter);
+    }
+    if (cityFilter && cityFilter !== 'all') {
+      list = list.filter((b) => b.city.toLowerCase() === cityFilter);
+    }
+    res.json({ bookings: list });
+  });
+
+  app.post('/api/bookings', (req: Request, res: Response) => {
+    const body = (req.body || {}) as {
+      ownerId?: string;
+      packageId?: string;
+      businessId?: string;
+      customerName?: string;
+      customerPhone?: string;
+      address?: string;
+      city?: string;
+      scheduledDate?: string;
+      timeSlot?: string;
+      quantity?: number;
+      selectedAddOnIds?: string[];
+      paymentMode?: 'pay_after_service' | 'upi_online';
+      notes?: string;
+    };
+    const result = store.createServiceBooking({
+      ownerId: body.ownerId,
+      packageId: String(body.packageId || ''),
+      businessId: body.businessId ? String(body.businessId) : undefined,
+      customerName: String(body.customerName || ''),
+      customerPhone: String(body.customerPhone || ''),
+      address: String(body.address || ''),
+      city: String(body.city || ''),
+      scheduledDate: String(body.scheduledDate || ''),
+      timeSlot: String(body.timeSlot || ''),
+      quantity: Number(body.quantity || 1),
+      selectedAddOnIds: Array.isArray(body.selectedAddOnIds)
+        ? body.selectedAddOnIds.map(String)
+        : [],
+      paymentMode: body.paymentMode === 'upi_online' ? 'upi_online' : 'pay_after_service',
+      notes: body.notes ? String(body.notes) : undefined,
+    });
+    if (!result.ok || !result.booking) {
+      res.status(400).json({ error: result.error || 'Unable to create service booking.' });
+      return;
+    }
+    res.status(201).json({
+      ok: true,
+      booking: result.booking,
+      inquiry: result.inquiry,
+    });
+  });
+
+  app.patch('/api/bookings/:id/status', (req: Request, res: Response) => {
+    const status = String(req.body?.status || '') as BookingStatus;
+    const assignedTechnician =
+      req.body?.assignedTechnician !== undefined ? String(req.body.assignedTechnician) : undefined;
+    const updated = store.updateServiceBookingStatus(
+      String(req.params.id || ''),
+      status,
+      assignedTechnician,
+    );
+    if (!updated) {
+      res.status(400).json({ error: 'Booking not found or invalid booking status.' });
+      return;
+    }
+    res.json({ booking: updated });
+  });
+
+  app.get('/api/quotes', (_req: Request, res: Response) => {
+    res.json({ quotes: store.getState().quoteRequests || [] });
+  });
+
+  app.post('/api/quotes', (req: Request, res: Response) => {
+    const body = (req.body || {}) as {
+      ownerId?: string;
+      category?: string;
+      subService?: string;
+      propertyOrScope?: string;
+      budgetBand?: string;
+      urgency?: QuoteUrgency;
+      city?: string;
+      locality?: string;
+      customerName?: string;
+      customerPhone?: string;
+      requirements?: string;
+    };
+    const result = store.createQuoteRequest({
+      ownerId: body.ownerId,
+      category: String(body.category || ''),
+      subService: String(body.subService || ''),
+      propertyOrScope: String(body.propertyOrScope || ''),
+      budgetBand: String(body.budgetBand || ''),
+      urgency: (body.urgency || 'within_3_days') as QuoteUrgency,
+      city: String(body.city || ''),
+      locality: body.locality ? String(body.locality) : undefined,
+      customerName: String(body.customerName || ''),
+      customerPhone: String(body.customerPhone || ''),
+      requirements: String(body.requirements || ''),
+    });
+    if (!result.ok || !result.quote) {
+      res.status(400).json({ error: result.error || 'Unable to submit quote request.' });
+      return;
+    }
+    res.status(201).json({
+      ok: true,
+      quote: result.quote,
+      matchedBusinesses: result.matchedBusinesses || [],
+      inquiry: result.inquiry,
+    });
+  });
+
+  app.patch('/api/quotes/:id/status', (req: Request, res: Response) => {
+    const status = String(req.body?.status || '') as QuoteStatus;
+    const updated = store.updateQuoteRequestStatus(String(req.params.id || ''), status);
+    if (!updated) {
+      res.status(400).json({ error: 'Quote request not found or invalid quote status.' });
+      return;
+    }
+    res.json({ quote: updated });
+  });
+
   return app;
 }
 
 async function startServer() {
   const PORT = Number(process.env.PORT || 3000);
   const app = createApp();
-  const isProd = process.env.NODE_ENV === 'production';
+  const httpServer = http.createServer(app);
+  const distDir = path.resolve(process.cwd(), 'dist');
+  const hasBuiltDist = fs.existsSync(path.join(distDir, 'index.html'));
+  const isProd =
+    process.env.NODE_ENV === 'production' ||
+    (process.env.NODE_ENV !== 'development' && hasBuiltDist);
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: {
+          server: httpServer,
+        },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       const indexFile = path.join(distDir, 'index.html');
@@ -700,8 +1274,8 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BazaarGrid full-stack server running on http://0.0.0.0:${PORT}`);
+  httpServer.listen(PORT, '0.0.0.0', () => {
+    console.log(`BazaarGrid full-stack server running on http://0.0.0.0:${PORT} (${isProd ? 'production' : 'development'})`);
   });
 }
 
@@ -711,5 +1285,8 @@ const isDirectExecution =
   (process.argv[1].endsWith('server.ts') || process.argv[1].endsWith('server.js'));
 
 if (isDirectExecution) {
-  void startServer();
+  startServer().catch((err) => {
+    console.error('Fatal server startup error:', err);
+    process.exit(1);
+  });
 }

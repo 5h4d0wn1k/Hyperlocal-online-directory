@@ -25,7 +25,11 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import type {
   ActivityLog,
   BusinessListing,
+  JobPost,
+  PropertyListing,
+  QuoteRequest,
   SearchKeywordLog,
+  ServiceBooking,
   UserProfile,
 } from '../types/directory';
 
@@ -206,45 +210,52 @@ export async function fetchPublicBusinesses(): Promise<BusinessListing[]> {
   }
 }
 
-export async function persistBusinessToCloud(listing: BusinessListing): Promise<void> {
+export async function persistBusinessToCloud(
+  listing: BusinessListing,
+  preserveAdminFields = false,
+): Promise<void> {
   if (!auth.currentUser) return;
   const safeId = listing.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || `biz_${Date.now()}`;
   const path = `businesses/${safeId}`;
   try {
-    await setDoc(doc(db, 'businesses', safeId), {
-      ownerId: auth.currentUser.uid,
-      businessName: listing.businessName.slice(0, 120),
-      businessType: listing.businessType,
-      category: listing.category.slice(0, 60),
-      subCategory: listing.subCategory.slice(0, 60),
-      ownerName: listing.ownerName.slice(0, 100),
-      address: listing.address.slice(0, 240),
-      village: (listing.village || '').slice(0, 80),
-      city: listing.city.slice(0, 80),
-      state: listing.state.slice(0, 80),
-      mobile: listing.mobile.slice(0, 24),
-      alternateNo: (listing.alternateNo || '').slice(0, 24),
-      whatsappNo: listing.whatsappNo.slice(0, 24),
-      details: listing.details.slice(0, 2000),
-      services: listing.services.slice(0, 12),
-      experienceStartYear: listing.experienceStartYear,
-      openTime: listing.openTime.slice(0, 16),
-      closeTime: listing.closeTime.slice(0, 16),
-      bigPhotoUrl: listing.bigPhotoUrl.slice(0, 500),
-      photos: listing.photos.slice(0, 8),
-      videoUrl: (listing.videoUrl || '').slice(0, 500),
-      verified: false,
-      tier: 'Standard',
-      customDomain: (listing.customDomain || '').slice(0, 120),
-      websiteEnabled: listing.websiteEnabled,
-      websiteTagline: (listing.websiteTagline || '').slice(0, 180),
-      websiteTheme: (listing.websiteTheme || listing.category).slice(0, 40),
-      status: 'active',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    await setDoc(
+      doc(db, 'businesses', safeId),
+      {
+        ownerId: auth.currentUser.uid,
+        businessName: listing.businessName.slice(0, 120),
+        businessType: listing.businessType,
+        category: listing.category.slice(0, 60),
+        subCategory: listing.subCategory.slice(0, 60),
+        ownerName: listing.ownerName.slice(0, 100),
+        address: listing.address.slice(0, 240),
+        village: (listing.village || '').slice(0, 80),
+        city: listing.city.slice(0, 80),
+        state: listing.state.slice(0, 80),
+        mobile: listing.mobile.slice(0, 24),
+        alternateNo: (listing.alternateNo || '').slice(0, 24),
+        whatsappNo: listing.whatsappNo.slice(0, 24),
+        details: listing.details.slice(0, 2000),
+        services: listing.services.slice(0, 12),
+        experienceStartYear: listing.experienceStartYear,
+        openTime: listing.openTime.slice(0, 16),
+        closeTime: listing.closeTime.slice(0, 16),
+        bigPhotoUrl: listing.bigPhotoUrl.slice(0, 500),
+        photos: listing.photos.slice(0, 8),
+        videoUrl: (listing.videoUrl || '').slice(0, 500),
+        verified: preserveAdminFields ? Boolean(listing.verified) : false,
+        tier: preserveAdminFields ? listing.tier : 'Standard',
+        customDomain: (listing.customDomain || '').slice(0, 120),
+        websiteEnabled: listing.websiteEnabled,
+        websiteTagline: (listing.websiteTagline || '').slice(0, 180),
+        websiteTheme: (listing.websiteTheme || listing.category).slice(0, 40),
+        status: listing.status || 'active',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true },
+    );
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
@@ -545,5 +556,218 @@ export async function persistPlatformConfigToCloud(cfg: {
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function fetchPublicJobs(): Promise<JobPost[]> {
+  const path = 'jobs';
+  try {
+    const q = query(collection(db, path), where('status', '==', 'open'), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ownerId: String(data.ownerId || ''),
+        title: String(data.title || ''),
+        company: String(data.company || ''),
+        category: String(data.category || ''),
+        jobType: data.jobType || 'Full-time',
+        salaryRange: String(data.salaryRange || ''),
+        experience: String(data.experience || ''),
+        city: String(data.city || ''),
+        state: String(data.state || ''),
+        contactPhone: String(data.contactPhone || ''),
+        whatsappNo: typeof data.whatsappNo === 'string' ? data.whatsappNo : undefined,
+        description: String(data.description || ''),
+        status: data.status === 'closed' ? 'closed' : 'open',
+        createdAt: new Date().toISOString(),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchPublicProperties(): Promise<PropertyListing[]> {
+  const path = 'properties';
+  try {
+    const q = query(
+      collection(db, path),
+      where('vertical', 'in', ['real_estate', 'pg_hostel']),
+      limit(50),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ownerId: String(data.ownerId || ''),
+        vertical: data.vertical === 'pg_hostel' ? 'pg_hostel' : 'real_estate',
+        title: String(data.title || ''),
+        listingMode: data.listingMode || 'Rent',
+        priceLabel: String(data.priceLabel || ''),
+        areaOrSharing: String(data.areaOrSharing || ''),
+        address: String(data.address || ''),
+        city: String(data.city || ''),
+        state: String(data.state || ''),
+        ownerName: String(data.ownerName || ''),
+        contactPhone: String(data.contactPhone || ''),
+        whatsappNo: typeof data.whatsappNo === 'string' ? data.whatsappNo : undefined,
+        photoUrl: String(data.photoUrl || ''),
+        amenities: Array.isArray(data.amenities) ? data.amenities.map(String) : [],
+        verified: Boolean(data.verified),
+        createdAt: new Date().toISOString(),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchUserBookingsFromCloud(uid: string): Promise<ServiceBooking[]> {
+  if (!auth.currentUser) return [];
+  const path = 'service_bookings';
+  try {
+    const q = query(collection(db, path), where('ownerId', '==', uid), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        bookingCode: String(data.bookingCode || ''),
+        ownerId: String(data.ownerId || uid),
+        packageId: String(data.packageId || ''),
+        packageTitle: String(data.packageTitle || ''),
+        category: String(data.category || ''),
+        businessId: typeof data.businessId === 'string' ? data.businessId : undefined,
+        businessName: String(data.businessName || ''),
+        customerName: String(data.customerName || ''),
+        customerPhone: String(data.customerPhone || ''),
+        address: String(data.address || ''),
+        city: String(data.city || ''),
+        scheduledDate: String(data.scheduledDate || ''),
+        timeSlot: String(data.timeSlot || ''),
+        quantity: Number(data.quantity || 1),
+        selectedAddOns: Array.isArray(data.selectedAddOns) ? data.selectedAddOns.map(String) : [],
+        baseAmountInr: Number(data.baseAmountInr || 0),
+        addOnsAmountInr: Number(data.addOnsAmountInr || 0),
+        gstInr: Number(data.gstInr || 0),
+        totalAmountInr: Number(data.totalAmountInr || 0),
+        paymentMode: data.paymentMode === 'upi_online' ? 'upi_online' : 'pay_after_service',
+        status: data.status || 'confirmed',
+        assignedTechnician:
+          typeof data.assignedTechnician === 'string' ? data.assignedTechnician : undefined,
+        notes: typeof data.notes === 'string' ? data.notes : undefined,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function persistServiceBookingToCloud(booking: ServiceBooking): Promise<void> {
+  if (!auth.currentUser) return;
+  const safeId = booking.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || `bk_${Date.now()}`;
+  const path = `service_bookings/${safeId}`;
+  try {
+    await setDoc(doc(db, 'service_bookings', safeId), {
+      bookingCode: booking.bookingCode.slice(0, 32),
+      ownerId: auth.currentUser.uid,
+      packageId: booking.packageId.slice(0, 64),
+      packageTitle: booking.packageTitle.slice(0, 120),
+      category: booking.category.slice(0, 60),
+      businessId: (booking.businessId || '').slice(0, 64),
+      businessName: booking.businessName.slice(0, 120),
+      customerName: booking.customerName.slice(0, 100),
+      customerPhone: booking.customerPhone.slice(0, 24),
+      address: booking.address.slice(0, 240),
+      city: booking.city.slice(0, 80),
+      scheduledDate: booking.scheduledDate.slice(0, 32),
+      timeSlot: booking.timeSlot.slice(0, 48),
+      quantity: Number(booking.quantity || 1),
+      selectedAddOns: (booking.selectedAddOns || []).slice(0, 10),
+      baseAmountInr: Number(booking.baseAmountInr || 0),
+      addOnsAmountInr: Number(booking.addOnsAmountInr || 0),
+      gstInr: Number(booking.gstInr || 0),
+      totalAmountInr: Number(booking.totalAmountInr || 0),
+      paymentMode: booking.paymentMode,
+      status: booking.status,
+      assignedTechnician: (booking.assignedTechnician || '').slice(0, 100),
+      notes: (booking.notes || '').slice(0, 500),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchUserQuotesFromCloud(uid: string): Promise<QuoteRequest[]> {
+  if (!auth.currentUser) return [];
+  const path = 'quote_requests';
+  try {
+    const q = query(collection(db, path), where('ownerId', '==', uid), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        quoteCode: String(data.quoteCode || ''),
+        ownerId: String(data.ownerId || uid),
+        category: String(data.category || ''),
+        subService: String(data.subService || ''),
+        propertyOrScope: String(data.propertyOrScope || ''),
+        budgetBand: String(data.budgetBand || ''),
+        urgency: data.urgency || 'within_3_days',
+        city: String(data.city || ''),
+        locality: String(data.locality || ''),
+        customerName: String(data.customerName || ''),
+        customerPhone: String(data.customerPhone || ''),
+        requirements: String(data.requirements || ''),
+        matchedBusinessIds: Array.isArray(data.matchedBusinessIds)
+          ? data.matchedBusinessIds.map(String)
+          : [],
+        matchedBusinessNames: Array.isArray(data.matchedBusinessNames)
+          ? data.matchedBusinessNames.map(String)
+          : [],
+        status: data.status || 'matched',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function persistQuoteRequestToCloud(quote: QuoteRequest): Promise<void> {
+  if (!auth.currentUser) return;
+  const safeId = quote.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || `qt_${Date.now()}`;
+  const path = `quote_requests/${safeId}`;
+  try {
+    await setDoc(doc(db, 'quote_requests', safeId), {
+      quoteCode: quote.quoteCode.slice(0, 32),
+      ownerId: auth.currentUser.uid,
+      category: quote.category.slice(0, 60),
+      subService: quote.subService.slice(0, 80),
+      propertyOrScope: quote.propertyOrScope.slice(0, 100),
+      budgetBand: quote.budgetBand.slice(0, 60),
+      urgency: quote.urgency,
+      city: quote.city.slice(0, 80),
+      locality: (quote.locality || '').slice(0, 100),
+      customerName: quote.customerName.slice(0, 100),
+      customerPhone: quote.customerPhone.slice(0, 24),
+      requirements: quote.requirements.slice(0, 1000),
+      matchedBusinessIds: (quote.matchedBusinessIds || []).slice(0, 5),
+      matchedBusinessNames: (quote.matchedBusinessNames || []).slice(0, 5),
+      status: quote.status,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
   }
 }

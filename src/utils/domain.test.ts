@@ -160,3 +160,64 @@ test('calculateBulkReminderDispatch caps dispatches by available WhatsApp balanc
     shortfall: 3,
   });
 });
+
+test('computeBusinessRating, isSafeHttpUrl, and aggregateTopKeywords behave accurately', async () => {
+  const { computeBusinessRating, isSafeHttpUrl, aggregateTopKeywords } = await import('./domain');
+  const surya = INITIAL_BUSINESSES.find((b) => b.id === 'biz_surya_solar')!;
+  const rating = computeBusinessRating(surya);
+  assert.ok(rating.count >= 1);
+  assert.ok(rating.average >= 4 && rating.average <= 5);
+
+  assert.equal(isSafeHttpUrl('https://example.com/photo.jpg'), true);
+  assert.equal(isSafeHttpUrl('/src/assets/images/solar.png'), true);
+  assert.equal(isSafeHttpUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeHttpUrl('data:text/html,<script>'), false);
+
+  const agg = aggregateTopKeywords(
+    [
+      { id: '1', keyword: 'Solar', vertical: 'directory', resultCount: 2, searchedDate: '2026-12-01', createdAt: '' },
+      { id: '2', keyword: 'solar', vertical: 'directory', resultCount: 3, searchedDate: '2026-12-06', createdAt: '' },
+      { id: '3', keyword: 'Clinic', vertical: 'directory', resultCount: 1, searchedDate: '2026-12-05', createdAt: '' },
+    ],
+    5,
+  );
+  assert.equal(agg[0].keyword.toLowerCase(), 'solar');
+  assert.equal(agg[0].count, 2);
+  assert.equal(agg[0].lastDate, '2026-12-06');
+});
+
+test('filterBusinesses supports savedOnly filter and sorting by rating, experience, and name', () => {
+  const saved = filterBusinesses(INITIAL_BUSINESSES, {
+    savedOnly: true,
+    savedIds: ['biz_wellspring_clinic'],
+  });
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].id, 'biz_wellspring_clinic');
+
+  const byName = filterBusinesses(INITIAL_BUSINESSES, { sortBy: 'name' });
+  assert.ok(byName[0].businessName.localeCompare(byName[1].businessName) <= 0);
+
+  const byExp = filterBusinesses(INITIAL_BUSINESSES, { sortBy: 'experience' });
+  assert.ok(byExp[0].experienceStartYear <= byExp[byExp.length - 1].experienceStartYear);
+});
+
+test('buildBusinessVCard produces sanitized RFC 6350 vCard and buildBusinessShareUrl encodes slug', async () => {
+  const { buildBusinessVCard, buildBusinessShareUrl } = await import('./vcard');
+  const surya = INITIAL_BUSINESSES.find((b) => b.id === 'biz_surya_solar')!;
+  const shareUrl = buildBusinessShareUrl(surya, 'https://bazaargrid.in');
+  assert.equal(shareUrl, 'https://bazaargrid.in/?site=suryagridsolar.in');
+
+  const vcf = buildBusinessVCard(
+    {
+      ...surya,
+      businessName: 'Surya;Grid\r\nSolar',
+    },
+    shareUrl,
+  );
+  assert.ok(vcf.startsWith('BEGIN:VCARD\r\nVERSION:3.0\r\n'));
+  assert.ok(vcf.includes('ORG:Surya\\;Grid Solar'));
+  assert.ok(vcf.includes('URL:https://bazaargrid.in/?site=suryagridsolar.in'));
+  assert.ok(vcf.includes('END:VCARD'));
+});
+
+

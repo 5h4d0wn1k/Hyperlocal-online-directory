@@ -1,0 +1,1399 @@
+{
+  "userProfile": {
+    "uid": "demo_owner_1",
+    "displayName": "Nikhil (Super Owner Preview)",
+    "email": "nikhilnagpure203@gmail.com",
+    "phone": "+91 98234 55110",
+    "role": "super_owner",
+    "planTier": "super_premium",
+    "whatsappBalance": 2450,
+    "kycStatus": "verified",
+    "language": "en"
+  },
+  "businesses": [
+    {
+      "id": "biz_surya_solar",
+      "ownerId": "demo_owner_1",
+      "businessName": "SuryaGrid Solar & Electricals",
+      "businessType": "Both",
+      "category": "Solar & Industrial",
+      "subCategory": "Solar EPC & Panels",
+      "ownerName": "Mahesh Deshmukh",
+      "address": "Plot 28, MIDC Commercial Plaza, Hingna Road",
+      "village": "Hingna",
+      "city": "Nagpur",
+      "state": "Maharashtra",
+      "mobile": "+91 98234 55110",
+      "alternateNo": "+91 712 2489012",
+      "whatsappNo": "+91 98234 55110",
+      "details": "MNRE-empanelled rooftop solar EPC company delivering residential 3kW–10kW subsidy plants, industrial solar arrays, and quarterly thermal diagnostics with automated AMC service reminders.",
+      "services": [
+        "On-Grid Rooftop Solar",
+        "Hybrid Inverter Systems",
+        "Industrial Electrical Audits",
+        "Quarterly Panel Cleaning AMC",
+        "Net-Metering Approvals"
+      ],
+      "experienceStartYear": 2014,
+      "openTime": "09:30 AM",
+      "closeTime": "07:30 PM",
+      "bigPhotoUrl": "/src/assets/images/business_solar_industrial_1796622295063.jpg",
+      "photos": [
+        "/src/assets/images/business_solar_industrial_1796622295063.jpg",
+        "/src/assets/images/hero_business_district_1796622295162.jpg",
+        "/src/assets/images/realestate_modern_villa_1796622294827.jpg"
+      ],
+      "videoUrl": "https://www.youtube.com/watch?v=xKxrkht7CpY",
+      "verified": true,
+      "tier": "Super Premium",
+      "customDomain": "suryagridsolar.in",
+      "websiteEnabled": true,
+      "websiteTagline": "Engineered rooftop solar & industrial electrical infrastructure across Vidarbha.",
+      "websiteTheme": "Solar & Industrial",
+      "specialOffer": "Free PM Surya Ghar Subsidy Audit + 1st Cleaning Free · Code: SOLAR5K",
+      "viewsCount": 418,
+      "callClicks": 34,
+      "whatsappClicks": 62,
+      "status": "active",
+      "domainVerified": true,
+      "reviews": [
+        {
+          "id": "rev_surya_1",
+          "businessId": "biz_surya_solar",
+          "authorName": "Anil Deshpande",
+          "rating": 5,
+          "comment": "Installed our 5kW rooftop plant with PM Surya Ghar subsidy paperwork handled end-to-end. Quarterly cleaning reminders arrive right on WhatsApp.",
+          "verifiedCustomer": true,
+          "ownerReply": "Thank you Anil ji! Delighted your 5kW plant is generating at peak efficiency. Our AMC crew will reach out ahead of your next quarterly check.",
+          "ownerReplyAt": "2026-11-29T09:15:00.000Z",
+          "createdAt": "2026-11-28T10:20:00.000Z"
+        },
+        {
+          "id": "rev_surya_2",
+          "businessId": "biz_surya_solar",
+          "authorName": "Meenakshi Bhosale",
+          "rating": 5,
+          "comment": "Clean conduit wiring, zero roof drilling leaks, and quick MSEDCL net-metering commissioning.",
+          "verifiedCustomer": true,
+          "createdAt": "2026-12-01T15:10:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-12T09:15:00.000Z",
+      "updatedAt": "2026-12-02T14:20:00.000Z"
+    },
+    {
+      "id": "biz_wellspring_clinic",
+      "ownerId": "demo_owner_1",
+      "businessName": "Wellspring Multi-Specialty & Dental Clinic",
+      "businessType": "Service",
+      "category": "Healthcare & Clinics",
+      "subCategory": "Multi-Specialty Clinic",
+      "ownerName": "Dr. Kavita Joshi",
+      "address": "2nd Floor, Civic Centre Avenue, Baner Road",
+      "village": "Baner",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "mobile": "+91 98501 77420",
+      "alternateNo": "+91 20 27291400",
+      "whatsappNo": "+91 98501 77420",
+      "details": "Modern family medicine, digital dental implantology, preventive cardiology, and in-house pathology collection with automated WhatsApp checkup follow-up reminders.",
+      "services": [
+        "General Medicine & Pediatrics",
+        "Digital Dental Implants",
+        "ECG & Blood Diagnostics",
+        "Preventive Health Packages",
+        "Teleconsultation"
+      ],
+      "experienceStartYear": 2016,
+      "openTime": "08:30 AM",
+      "closeTime": "09:00 PM",
+      "bigPhotoUrl": "/src/assets/images/business_clinic_interior_1796622296287.jpg",
+      "photos": [
+        "/src/assets/images/business_clinic_interior_1796622296287.jpg",
+        "/src/assets/images/hero_business_district_1796622295162.jpg",
+        "/src/assets/images/hostel_coliving_room_1796622295241.jpg"
+      ],
+      "videoUrl": "https://www.youtube.com/watch?v=jfKfPfyJRdk",
+      "verified": true,
+      "tier": "Premium",
+      "customDomain": "wellspringpune.in",
+      "websiteEnabled": true,
+      "websiteTagline": "Evidence-based family healthcare and precision dental care in Baner, Pune.",
+      "websiteTheme": "Healthcare & Clinics",
+      "specialOffer": "20% Off Preventive Full-Body Health & Dental Scaling Package",
+      "viewsCount": 312,
+      "callClicks": 28,
+      "whatsappClicks": 49,
+      "status": "active",
+      "domainVerified": true,
+      "reviews": [
+        {
+          "id": "rev_well_1",
+          "businessId": "biz_wellspring_clinic",
+          "authorName": "Priya Sharma",
+          "rating": 5,
+          "comment": "Dr. Kavita explains every treatment clearly. The 6-month dental checkup reminder on WhatsApp is very helpful.",
+          "verifiedCustomer": true,
+          "createdAt": "2026-11-30T11:45:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-18T11:00:00.000Z",
+      "updatedAt": "2026-12-03T10:10:00.000Z"
+    },
+    {
+      "id": "biz_sahara_interiors",
+      "ownerId": "demo_owner_2",
+      "businessName": "Sahara Modular Kitchens & Interiors",
+      "businessType": "Both",
+      "category": "Home & Local Services",
+      "subCategory": "Interior & Modular Kitchen",
+      "ownerName": "Pravin Patil",
+      "address": "Shop 4 & 5, Ring Road Design Arcade",
+      "village": "Wardhaman Nagar",
+      "city": "Nagpur",
+      "state": "Maharashtra",
+      "mobile": "+91 97650 33198",
+      "alternateNo": "+91 97650 33199",
+      "whatsappNo": "+91 97650 33198",
+      "details": "Factory-finished BWP marine plywood modular kitchens, sliding wardrobes, false ceilings, and turnkey 2BHK/3BHK residential interior execution with 10-year hardware warranty.",
+      "services": [
+        "Modular Kitchens",
+        "Wardrobes & Loft Storage",
+        "Turnkey Flat Interiors",
+        "3D Design Walkthroughs"
+      ],
+      "experienceStartYear": 2018,
+      "openTime": "10:00 AM",
+      "closeTime": "08:30 PM",
+      "bigPhotoUrl": "/src/assets/images/business_modular_kitchen_1796741906357.jpg",
+      "photos": [
+        "/src/assets/images/business_modular_kitchen_1796741906357.jpg",
+        "/src/assets/images/realestate_modern_villa_1796622294827.jpg"
+      ],
+      "videoUrl": "",
+      "verified": true,
+      "tier": "Royal",
+      "customDomain": "saharainteriors.bazaargrid.in",
+      "websiteEnabled": true,
+      "websiteTagline": "Precision factory-made modular kitchens delivered in 35 days.",
+      "websiteTheme": "Home & Local Services",
+      "specialOffer": "Complimentary 3D Kitchen Walkthrough & Soft-Close Upgrade on Booking",
+      "viewsCount": 245,
+      "callClicks": 19,
+      "whatsappClicks": 33,
+      "status": "active",
+      "domainVerified": true,
+      "reviews": [
+        {
+          "id": "rev_sahara_1",
+          "businessId": "biz_sahara_interiors",
+          "authorName": "Rohan Gadkari",
+          "rating": 4,
+          "comment": "Delivered our L-shaped BWP marine ply kitchen on schedule with smooth Hettich channels.",
+          "verifiedCustomer": true,
+          "createdAt": "2026-12-02T16:30:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-24T08:40:00.000Z",
+      "updatedAt": "2026-12-01T17:45:00.000Z"
+    },
+    {
+      "id": "biz_deccan_tech",
+      "ownerId": "demo_owner_3",
+      "businessName": "Deccan Computers & CCTV Security",
+      "businessType": "B2B",
+      "category": "Retail & Electronics",
+      "subCategory": "Computers & CCTV",
+      "ownerName": "Sandeep Tiwari",
+      "address": "12 Tech Market Lane, Near Railway Station",
+      "village": "Sitabuldi",
+      "city": "Nagpur",
+      "state": "Maharashtra",
+      "mobile": "+91 94221 88450",
+      "alternateNo": "",
+      "whatsappNo": "+91 94221 88450",
+      "details": "Authorized reseller of commercial laptops, Hikvision & CP Plus IP CCTV installations, biometric attendance terminals, and enterprise networking for offices and schools.",
+      "services": [
+        "IP CCTV Installation",
+        "Biometric Access Systems",
+        "Business Laptops & AMC",
+        "Structured LAN & Wi-Fi"
+      ],
+      "experienceStartYear": 2012,
+      "openTime": "10:30 AM",
+      "closeTime": "09:00 PM",
+      "bigPhotoUrl": "/src/assets/images/business_electronics_cctv_1796741915656.jpg",
+      "photos": [
+        "/src/assets/images/business_electronics_cctv_1796741915656.jpg",
+        "/src/assets/images/hero_business_district_1796622295162.jpg"
+      ],
+      "videoUrl": "",
+      "verified": false,
+      "tier": "Standard",
+      "customDomain": "",
+      "websiteEnabled": false,
+      "websiteTagline": "Commercial IT hardware and CCTV security integration.",
+      "websiteTheme": "Retail & Electronics",
+      "status": "active",
+      "createdAt": "2026-11-29T12:10:00.000Z",
+      "updatedAt": "2026-12-04T09:05:00.000Z"
+    },
+    {
+      "id": "biz_vardhman_realty",
+      "ownerId": "demo_owner_2",
+      "businessName": "Vardhman Skyline Realty & Builders",
+      "businessType": "Service",
+      "category": "Real Estate & Builders",
+      "subCategory": "Commercial Leasing",
+      "ownerName": "Nitin Gokhale",
+      "address": "Suite 304, Balewadi High Street Plaza",
+      "village": "Balewadi",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "mobile": "+91 98220 44112",
+      "alternateNo": "+91 20 27284410",
+      "whatsappNo": "+91 98220 44112",
+      "details": "RERA-registered residential and commercial property advisors specializing in Grade-A showrooms, ready-to-move 3BHK terraces, and turnkey lease management across Pune & Nagpur.",
+      "services": [
+        "RERA Verified Residences",
+        "Commercial Showroom Leasing",
+        "Property Valuation & Legal Check",
+        "NRI Asset Management"
+      ],
+      "experienceStartYear": 2011,
+      "openTime": "09:30 AM",
+      "closeTime": "08:00 PM",
+      "bigPhotoUrl": "/src/assets/images/realestate_commercial_showroom_1796741908177.jpg",
+      "photos": [
+        "/src/assets/images/realestate_commercial_showroom_1796741908177.jpg",
+        "/src/assets/images/realestate_modern_villa_1796622294827.jpg"
+      ],
+      "videoUrl": "",
+      "verified": true,
+      "tier": "Premium",
+      "customDomain": "vardhmanrealty.in",
+      "websiteEnabled": true,
+      "websiteTagline": "RERA-verified commercial spaces and residential enclaves across Maharashtra.",
+      "websiteTheme": "Real Estate & Builders",
+      "specialOffer": "Zero-Brokerage RERA Legal Due Diligence for Direct Portal Buyers",
+      "viewsCount": 289,
+      "callClicks": 24,
+      "whatsappClicks": 41,
+      "status": "active",
+      "domainVerified": true,
+      "reviews": [
+        {
+          "id": "rev_vardhman_1",
+          "businessId": "biz_vardhman_realty",
+          "authorName": "Siddharth Patwardhan",
+          "rating": 5,
+          "comment": "Transparent paperwork and zero hidden brokerage surprises when leasing our Balewadi office.",
+          "verifiedCustomer": true,
+          "createdAt": "2026-12-03T12:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-21T10:00:00.000Z",
+      "updatedAt": "2026-12-05T11:30:00.000Z"
+    },
+    {
+      "id": "biz_voltcare_auto",
+      "ownerId": "demo_owner_2",
+      "businessName": "VoltCare Multi-Brand Auto & EV Hub",
+      "businessType": "Service",
+      "category": "Automotive & Transport",
+      "subCategory": "EV Charging & Repair",
+      "ownerName": "Prashant Gadkari",
+      "address": "Plot 19, MIDC Hingna Highway, Near Metro Pillar 42",
+      "village": "Hingna",
+      "city": "Nagpur",
+      "state": "Maharashtra",
+      "mobile": "+91 98233 77890",
+      "alternateNo": "+91 712 249 8810",
+      "whatsappNo": "+91 98233 77890",
+      "details": "Authorized multi-brand car diagnostics, periodic servicing, 60kW DC fast EV charging bay, wheel alignment, and zero-dep insurance cashless repairs.",
+      "services": [
+        "Multi-Brand Periodic Service",
+        "60kW DC Fast EV Charging",
+        "OBD-II & Battery Diagnostics",
+        "Cashless Insurance Repairs"
+      ],
+      "experienceStartYear": 2016,
+      "openTime": "08:30 AM",
+      "closeTime": "08:30 PM",
+      "bigPhotoUrl": "/src/assets/images/business_auto_service_1796805040450.jpg",
+      "photos": [
+        "/src/assets/images/business_auto_service_1796805040450.jpg",
+        "/src/assets/images/hero_business_district_1796622295162.jpg"
+      ],
+      "videoUrl": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+      "verified": true,
+      "tier": "Premium",
+      "customDomain": "voltcareauto.in",
+      "websiteEnabled": true,
+      "websiteTagline": "Precision multi-brand car care and 60kW fast EV charging in Nagpur.",
+      "websiteTheme": "Automotive & Transport",
+      "status": "active",
+      "domainVerified": true,
+      "reviews": [
+        {
+          "id": "rev_voltcare_1",
+          "businessId": "biz_voltcare_auto",
+          "authorName": "Anurag Shinde",
+          "rating": 5,
+          "comment": "Booked EV battery health check via WhatsApp and got same-day transparent billing.",
+          "verifiedCustomer": true,
+          "createdAt": "2026-12-06T10:15:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-24T09:00:00.000Z",
+      "updatedAt": "2026-12-06T10:15:00.000Z"
+    },
+    {
+      "id": "biz_pragati_academy",
+      "ownerId": "demo_owner_3",
+      "businessName": "Pragati Skill & Digital Coaching Academy",
+      "businessType": "Service",
+      "category": "Education & Coaching",
+      "subCategory": "Computer Training",
+      "ownerName": "Prof. Meenal Deshpande",
+      "address": "3rd Floor, Vidya Arcade, FC Road",
+      "village": "Shivajinagar",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "mobile": "+91 98602 44510",
+      "alternateNo": "+91 20 2566 3390",
+      "whatsappNo": "+91 98602 44510",
+      "details": "Career-ready batches in Digital Marketing, Tally Prime with GST, Full-Stack Web Development, and Spoken English with placement assistance.",
+      "services": [
+        "Digital Marketing & SEO",
+        "Tally Prime + GST Filing",
+        "Full-Stack Coding Bootcamp",
+        "Interview & Placement Cell"
+      ],
+      "experienceStartYear": 2015,
+      "openTime": "08:00 AM",
+      "closeTime": "08:00 PM",
+      "bigPhotoUrl": "/src/assets/images/business_education_academy_1796805041586.jpg",
+      "photos": [
+        "/src/assets/images/business_education_academy_1796805041586.jpg",
+        "/src/assets/images/news_digital_business_1796741911083.jpg"
+      ],
+      "videoUrl": "",
+      "verified": true,
+      "tier": "Royal",
+      "customDomain": "pragatiacademy.in",
+      "websiteEnabled": true,
+      "websiteTagline": "Practical job-oriented tech, GST accounting, and digital marketing batches in Pune.",
+      "websiteTheme": "Education & Coaching",
+      "status": "active",
+      "domainVerified": true,
+      "reviews": [
+        {
+          "id": "rev_pragati_1",
+          "businessId": "biz_pragati_academy",
+          "authorName": "Tanvi Joshi",
+          "rating": 5,
+          "comment": "Hands-on GST and SEO projects helped me land my first agency job within 6 weeks.",
+          "verifiedCustomer": true,
+          "createdAt": "2026-12-05T16:40:00.000Z"
+        }
+      ],
+      "specialOffer": "2 Free Demo Classes + ₹2,000 Early-Bird Scholarship for Portal Enquiries",
+      "viewsCount": 196,
+      "callClicks": 17,
+      "whatsappClicks": 29,
+      "createdAt": "2026-11-26T08:00:00.000Z",
+      "updatedAt": "2026-12-05T16:40:00.000Z"
+    },
+    {
+      "id": "biz_royal_orchid_banquet",
+      "ownerId": "demo_owner_1",
+      "businessName": "Royal Orchid Banquets & Catering",
+      "businessType": "Service",
+      "category": "Hospitality & Events",
+      "subCategory": "Banquet Halls",
+      "ownerName": "Vikramaditya Joshi",
+      "address": "Plot 12, Wardha Road Convention Corridor, Near Airport South",
+      "village": "Somalwada",
+      "city": "Nagpur",
+      "state": "Maharashtra",
+      "mobile": "+91 98231 66400",
+      "alternateNo": "+91 712 228 4400",
+      "whatsappNo": "+91 98231 66400",
+      "details": "Pillarless air-conditioned convention halls for 150–1,200 guests, landscaped wedding lawns, curated pure-veg & multi-cuisine catering, valet parking, and turnkey floral decor.",
+      "services": [
+        "AC Banquet Halls (150–1200 Pax)",
+        "Wedding & Reception Lawns",
+        "Curated Multi-Cuisine Catering",
+        "Corporate Conferences & AV Setup"
+      ],
+      "experienceStartYear": 2013,
+      "openTime": "09:00 AM",
+      "closeTime": "11:00 PM",
+      "bigPhotoUrl": "/src/assets/images/realestate_modern_villa_1796622294827.jpg",
+      "photos": [
+        "/src/assets/images/realestate_modern_villa_1796622294827.jpg",
+        "/src/assets/images/realestate_commercial_showroom_1796741908177.jpg"
+      ],
+      "videoUrl": "",
+      "verified": true,
+      "tier": "Royal",
+      "customDomain": "royalorchidnagpur.in",
+      "websiteEnabled": true,
+      "websiteTagline": "Grand AC banquet halls, manicured lawns & bespoke catering on Wardha Road.",
+      "websiteTheme": "Hospitality & Events",
+      "specialOffer": "Complimentary Floral Stage Decor on 300+ Pax Bookings via BazaarGrid",
+      "viewsCount": 274,
+      "callClicks": 21,
+      "whatsappClicks": 38,
+      "status": "active",
+      "domainVerified": true,
+      "reviews": [
+        {
+          "id": "rev_orchid_1",
+          "businessId": "biz_royal_orchid_banquet",
+          "authorName": "Snehal Kulkarni",
+          "rating": 5,
+          "comment": "Hosted our 500-guest reception here—impeccable buffet service, spacious valet parking, and punctual coordination.",
+          "verifiedCustomer": true,
+          "createdAt": "2026-12-04T19:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-28T09:15:00.000Z",
+      "updatedAt": "2026-12-06T12:00:00.000Z"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "job_solar_eng",
+      "ownerId": "demo_owner_1",
+      "title": "Solar Site Supervisor & Commissioning Engineer",
+      "company": "SuryaGrid Solar & Electricals",
+      "category": "Solar & Industrial",
+      "jobType": "Full-Time",
+      "salaryRange": "₹28,000 – ₹42,000 / month",
+      "experience": "2–5 Years",
+      "city": "Nagpur",
+      "state": "Maharashtra",
+      "contactPhone": "+91 98234 55110",
+      "whatsappNo": "+91 98234 55110",
+      "description": "Manage residential and industrial rooftop solar installation teams, inspect DC/AC wiring quality, and coordinate MSEDCL net-metering sign-offs.",
+      "status": "open",
+      "createdAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "job_clinic_coord",
+      "ownerId": "demo_owner_1",
+      "title": "Front-Desk Patient Coordinator",
+      "company": "Wellspring Multi-Specialty & Dental Clinic",
+      "category": "Healthcare & Clinics",
+      "jobType": "Full-Time",
+      "salaryRange": "₹18,000 – ₹25,000 / month",
+      "experience": "1–3 Years",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "contactPhone": "+91 98501 77420",
+      "whatsappNo": "+91 98501 77420",
+      "description": "Handle OPD scheduling, WhatsApp follow-up reminders, digital billing, and diagnostic report dispatch. Fluency in English, Hindi, and Marathi preferred.",
+      "status": "open",
+      "createdAt": "2026-12-05T10:30:00.000Z"
+    },
+    {
+      "id": "job_cctv_tech",
+      "ownerId": "demo_owner_3",
+      "title": "Field CCTV & Networking Technician",
+      "company": "Deccan Computers & CCTV Security",
+      "category": "Retail & Electronics",
+      "jobType": "Contract",
+      "salaryRange": "₹16,000 – ₹22,000 / month + Travel",
+      "experience": "0–2 Years",
+      "city": "Nagpur",
+      "state": "Maharashtra",
+      "contactPhone": "+91 94221 88450",
+      "whatsappNo": "+91 94221 88450",
+      "description": "Install and configure IP cameras, NVR boxes, and PoE switches for retail stores, warehouses, and housing societies.",
+      "status": "open",
+      "createdAt": "2026-12-06T07:45:00.000Z"
+    },
+    {
+      "id": "job_interior_designer",
+      "ownerId": "demo_owner_2",
+      "title": "Modular Kitchen 3D CAD Designer",
+      "company": "Sahara Modular Kitchens & Interiors",
+      "category": "Home & Local Services",
+      "jobType": "Full-Time",
+      "salaryRange": "₹24,000 – ₹35,000 / month",
+      "experience": "1–4 Years",
+      "city": "Nagpur",
+      "state": "Maharashtra",
+      "contactPhone": "+91 97650 33198",
+      "whatsappNo": "+91 97650 33198",
+      "description": "Prepare SketchUp / AutoCAD kitchen layouts, material cut-lists, and walk homeowners through finish selections at our Ring Road Design Studio.",
+      "status": "open",
+      "createdAt": "2026-12-07T09:10:00.000Z"
+    }
+  ],
+  "properties": [
+    {
+      "id": "prop_emerald_3bhk",
+      "ownerId": "demo_owner_1",
+      "vertical": "real_estate",
+      "title": "3 BHK Courtyard Terrace Residence — Ready to Move",
+      "listingMode": "Buy",
+      "priceLabel": "₹1.18 Cr",
+      "areaOrSharing": "1,680 sq.ft · East Facing · 2 Covered Parking",
+      "address": "Emerald Crest Enclave, Balewadi High Street",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "ownerName": "Nitin Gokhale Estates",
+      "contactPhone": "+91 98220 44112",
+      "whatsappNo": "+91 98220 44112",
+      "photoUrl": "/src/assets/images/realestate_modern_villa_1796622294827.jpg",
+      "amenities": [
+        "RERA Registered",
+        "Solar Water Heater",
+        "Clubhouse",
+        "24x7 Security",
+        "EV Charging"
+      ],
+      "verified": true,
+      "createdAt": "2026-12-03T11:20:00.000Z"
+    },
+    {
+      "id": "prop_midc_office",
+      "ownerId": "demo_owner_2",
+      "vertical": "real_estate",
+      "title": "Corner Commercial Showroom Space on Main Avenue",
+      "listingMode": "Commercial",
+      "priceLabel": "₹68,000 / month",
+      "areaOrSharing": "1,250 sq.ft · Ground Floor · Glass Frontage",
+      "address": "Central Plaza, Dharampeth Extension",
+      "city": "Nagpur",
+      "state": "Maharashtra",
+      "ownerName": "Vidarbha Commercial Realty",
+      "contactPhone": "+91 98231 66201",
+      "whatsappNo": "+91 98231 66201",
+      "photoUrl": "/src/assets/images/realestate_commercial_showroom_1796741908177.jpg",
+      "amenities": [
+        "Power Backup",
+        "Dedicated Parking",
+        "Fire NOC",
+        "Corner Visibility"
+      ],
+      "verified": true,
+      "createdAt": "2026-12-04T15:10:00.000Z"
+    },
+    {
+      "id": "pg_oakwood_coliving",
+      "ownerId": "demo_owner_1",
+      "vertical": "pg_hostel",
+      "title": "Oakwood Executive Co-Living & Student PG",
+      "listingMode": "Co-Living",
+      "priceLabel": "₹9,500 / month",
+      "areaOrSharing": "Twin & Single Sharing · Meals Included",
+      "address": "Near IT Park Gate 2, Hinjewadi Phase 1",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "ownerName": "Sneha Kulkarni",
+      "contactPhone": "+91 98600 91234",
+      "whatsappNo": "+91 98600 91234",
+      "photoUrl": "/src/assets/images/hostel_coliving_room_1796622295241.jpg",
+      "amenities": [
+        "High-Speed Wi-Fi",
+        "Home-Style Meals",
+        "Biometric Entry",
+        "Housekeeping",
+        "Laundry",
+        "Study Desk"
+      ],
+      "verified": true,
+      "createdAt": "2026-12-05T09:00:00.000Z"
+    },
+    {
+      "id": "pg_scholars_girls",
+      "ownerId": "demo_owner_2",
+      "vertical": "pg_hostel",
+      "title": "Scholars Haven Girls Hostel & PG",
+      "listingMode": "Girls PG",
+      "priceLabel": "₹7,200 / month",
+      "areaOrSharing": "Double & Triple Sharing · 24x7 Warden",
+      "address": "Abhyankar Nagar, Walking Distance to Metro",
+      "city": "Nagpur",
+      "state": "Maharashtra",
+      "ownerName": "Meena Joshi",
+      "contactPhone": "+91 94230 11904",
+      "whatsappNo": "+91 94230 11904",
+      "photoUrl": "/src/assets/images/hostel_girls_residence_1796741911516.jpg",
+      "amenities": [
+        "CCTV",
+        "RO Drinking Water",
+        "Wi-Fi",
+        "24x7 Warden",
+        "Hot Water"
+      ],
+      "verified": true,
+      "createdAt": "2026-12-06T08:15:00.000Z"
+    }
+  ],
+  "news": [
+    {
+      "id": "news_text_only_1",
+      "authorId": "super_owner_seed",
+      "authorName": "Editorial Desk",
+      "format": "text_only",
+      "headline": "Maharashtra Expands Rooftop Solar Net-Metering Fast-Track for Small Commercial Units",
+      "body": "Distribution utilities have rolled out a 15-day digital approval window for commercial rooftops up to 50kW. Registered solar EPC contractors listed in the directory can submit customer load sanctions online to accelerate commissioning.",
+      "category": "Business Bulletin",
+      "publishedAt": "2026-12-06T09:00:00.000Z"
+    },
+    {
+      "id": "news_text_image_1",
+      "authorId": "super_owner_seed",
+      "authorName": "City Commerce Desk",
+      "format": "text_image",
+      "headline": "New Commercial Retail Corridor Opens Along Metro Feeder Road",
+      "body": "Over 65 verified retail showrooms, multi-specialty clinics, and service workshops opened doors this week along the upgraded metro boulevard, driving a 34% rise in weekday local footfall and neighborhood hiring.",
+      "category": "Local Economy",
+      "imageUrl": "/src/assets/images/hero_business_district_1796622295162.jpg",
+      "publishedAt": "2026-12-05T14:30:00.000Z"
+    },
+    {
+      "id": "news_text_youtube_1",
+      "authorId": "super_owner_seed",
+      "authorName": "Video Reports",
+      "format": "text_youtube",
+      "headline": "How Local Businesses Are Using Automated WhatsApp Service Reminders to Retain 3x More Customers",
+      "body": "Watch our concise field report showing how clinics, solar installers, and AC technicians automate next-service due reminders over WhatsApp Business API and launch category-specific one-page websites with custom domains.",
+      "category": "Digital Growth",
+      "youtubeUrl": "https://www.youtube.com/watch?v=xKxrkht7CpY",
+      "publishedAt": "2026-12-04T16:45:00.000Z"
+    }
+  ],
+  "ads": [
+    {
+      "id": "ad_super_premium",
+      "ownerId": "super_owner_seed",
+      "title": "Launch Your Category One-Page Website with Custom Domain",
+      "subtitle": "Get Royal, Premium, or Super Premium placement, Verified KYC stamp, and automated WhatsApp reminders.",
+      "ctaLabel": "Explore Plans",
+      "targetUrl": "#plans",
+      "placement": "top_banner",
+      "category": "All",
+      "active": true,
+      "clicks": 148,
+      "createdAt": "2026-12-01T10:00:00.000Z"
+    },
+    {
+      "id": "ad_solar_promo",
+      "ownerId": "demo_owner_1",
+      "title": "Zero-Cost Rooftop Solar Survey — SuryaGrid Solar",
+      "subtitle": "Claim PM Surya Ghar subsidy guidance + 5-year free thermal checkup across Nagpur & Wardha.",
+      "ctaLabel": "View Microsite",
+      "targetUrl": "#site:biz_surya_solar",
+      "placement": "directory_spotlight",
+      "category": "Solar & Industrial",
+      "active": true,
+      "clicks": 94,
+      "createdAt": "2026-12-02T12:00:00.000Z"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "rem_1",
+      "ownerId": "demo_owner_1",
+      "businessName": "SuryaGrid Solar & Electricals",
+      "customerName": "Anil Deshpande",
+      "customerPhone": "+91 98223 11445",
+      "serviceType": "Quarterly 5kW Solar Panel Cleaning & Inverter Check",
+      "nextDueDate": "2026-12-10",
+      "channel": "whatsapp_api",
+      "message": "Namaste Anil ji, your quarterly solar panel cleaning and inverter health check with SuryaGrid Solar is due on 10 Dec 2026. Reply YES to confirm a morning technician slot.",
+      "status": "scheduled",
+      "createdAt": "2026-12-05T11:00:00.000Z"
+    },
+    {
+      "id": "rem_2",
+      "ownerId": "demo_owner_1",
+      "businessName": "Wellspring Multi-Specialty & Dental Clinic",
+      "customerName": "Priya Sharma",
+      "customerPhone": "+91 98500 22319",
+      "serviceType": "6-Month Dental Scaling & Checkup Follow-Up",
+      "nextDueDate": "2026-12-12",
+      "channel": "both",
+      "message": "Hello Priya, your 6-month preventive dental checkup at Wellspring Clinic (Baner) is due on 12 Dec 2026. Call +91 98501 77420 or reply to book your preferred slot.",
+      "status": "scheduled",
+      "createdAt": "2026-12-06T08:30:00.000Z"
+    }
+  ],
+  "featureLocks": {
+    "one_page_website": {
+      "key": "one_page_website",
+      "label": "Category One-Page Website Builder",
+      "description": "Auto-styled business microsite matched to directory category.",
+      "minPlan": "Royal",
+      "globallyLocked": false
+    },
+    "custom_domain": {
+      "key": "custom_domain",
+      "label": "Custom Domain Mapping",
+      "description": "Attach custom domain names (e.g. myclinic.in) to one-page websites.",
+      "minPlan": "Premium",
+      "globallyLocked": false
+    },
+    "video_url": {
+      "key": "video_url",
+      "label": "Business Video URL Embed",
+      "description": "Embed YouTube walkthroughs and promotional reels on listing pages.",
+      "minPlan": "Royal",
+      "globallyLocked": false
+    },
+    "verified_stamp": {
+      "key": "verified_stamp",
+      "label": "Verified & Trusted KYC Stamp",
+      "description": "Display trust seal after GST, PAN, or Aadhaar KYC verification.",
+      "minPlan": "Standard",
+      "globallyLocked": false
+    },
+    "whatsapp_reminders": {
+      "key": "whatsapp_reminders",
+      "label": "Service Next Reminder (WhatsApp API)",
+      "description": "Schedule automated follow-up reminders deducting from WhatsApp balance.",
+      "minPlan": "Royal",
+      "globallyLocked": false
+    },
+    "sms_api": {
+      "key": "sms_api",
+      "label": "Transactional SMS API Fallback",
+      "description": "Dispatch service reminders through DLT-approved SMS gateway.",
+      "minPlan": "Premium",
+      "globallyLocked": false
+    },
+    "excel_bulk_upload": {
+      "key": "excel_bulk_upload",
+      "label": "Excel Bulk Upload & Export",
+      "description": "Import and export directory sheets in .xlsx format.",
+      "minPlan": "Premium",
+      "globallyLocked": false
+    },
+    "job_posting": {
+      "key": "job_posting",
+      "label": "Job Portal Posting",
+      "description": "Publish openings with direct phone and WhatsApp candidate apply.",
+      "minPlan": "Standard",
+      "globallyLocked": false
+    },
+    "real_estate_posting": {
+      "key": "real_estate_posting",
+      "label": "Real Estate & PG/Hostel Posting",
+      "description": "Publish verified Buy/Rent properties and Boys/Girls/Co-Living PGs.",
+      "minPlan": "Standard",
+      "globallyLocked": false
+    },
+    "white_labeling": {
+      "key": "white_labeling",
+      "label": "White-Label Portal & Mobile Wrapper",
+      "description": "Brand WebView, Android, and iOS portals under custom tenant identities.",
+      "minPlan": "Super Premium",
+      "globallyLocked": false
+    },
+    "key_generation": {
+      "key": "key_generation",
+      "label": "Activation License Key Generator",
+      "description": "Issue and revoke plan and white-label activation keys.",
+      "minPlan": "Super Premium",
+      "globallyLocked": false
+    }
+  },
+  "kycRequests": [
+    {
+      "id": "kyc_1",
+      "ownerId": "demo_owner_3",
+      "businessId": "biz_deccan_tech",
+      "businessName": "Deccan Computers & CCTV Security",
+      "applicantName": "Sandeep Tiwari",
+      "documentType": "GST Certificate",
+      "documentNumber": "27AABCU9603R1ZM",
+      "status": "pending",
+      "submittedAt": "2026-12-05T13:15:00.000Z"
+    },
+    {
+      "id": "kyc_2",
+      "ownerId": "demo_owner_1",
+      "businessId": "biz_surya_solar",
+      "businessName": "SuryaGrid Solar & Electricals",
+      "applicantName": "Mahesh Deshmukh",
+      "documentType": "GST Certificate",
+      "documentNumber": "27AADCS1429B1Z5",
+      "status": "verified",
+      "submittedAt": "2026-11-14T10:00:00.000Z"
+    }
+  ],
+  "searchLogs": [
+    {
+      "id": "slog_1",
+      "keyword": "solar panel installation",
+      "vertical": "directory",
+      "cityFilter": "Nagpur",
+      "resultCount": 1,
+      "searchedDate": "2026-12-06",
+      "createdAt": "2026-12-06T10:12:00.000Z"
+    },
+    {
+      "id": "slog_2",
+      "keyword": "dental clinic baner",
+      "vertical": "directory",
+      "cityFilter": "Pune",
+      "resultCount": 1,
+      "searchedDate": "2026-12-06",
+      "createdAt": "2026-12-06T09:45:00.000Z"
+    },
+    {
+      "id": "slog_3",
+      "keyword": "girls pg near metro",
+      "vertical": "pg_hostel",
+      "cityFilter": "Nagpur",
+      "resultCount": 1,
+      "searchedDate": "2026-12-05",
+      "createdAt": "2026-12-05T18:20:00.000Z"
+    },
+    {
+      "id": "slog_4",
+      "keyword": "3bhk ready to move",
+      "vertical": "real_estate",
+      "cityFilter": "Pune",
+      "resultCount": 1,
+      "searchedDate": "2026-12-05",
+      "createdAt": "2026-12-05T14:05:00.000Z"
+    }
+  ],
+  "licenseKeys": [
+    {
+      "id": "key_1",
+      "keyCode": "BG-SPR-8K4M-9X2P-7Q3N",
+      "planTier": "Super Premium",
+      "validityDays": 365,
+      "whatsappCredits": 10000,
+      "assignedBrand": "BazaarGrid Main",
+      "status": "active",
+      "createdBy": "super_owner_seed",
+      "createdAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "id": "key_2",
+      "keyCode": "BG-RYL-4M7T-2W9K-6J8V",
+      "planTier": "Royal",
+      "validityDays": 180,
+      "whatsappCredits": 500,
+      "assignedBrand": "Vidarbha Local Guide",
+      "status": "active",
+      "createdBy": "super_owner_seed",
+      "createdAt": "2026-12-03T14:30:00.000Z"
+    }
+  ],
+  "whiteLabels": [
+    {
+      "id": "wl_default",
+      "brandName": "BazaarGrid",
+      "domain": "directory.bazaargrid.in",
+      "accentHex": "#1D4ED8",
+      "supportPhone": "+91 98234 55110",
+      "androidPackageId": "in.bazaargrid.directory",
+      "iosBundleId": "in.bazaargrid.ios",
+      "webviewUrl": "https://directory.bazaargrid.in?mode=webview",
+      "active": true,
+      "createdBy": "super_owner_seed",
+      "createdAt": "2026-11-01T08:00:00.000Z"
+    },
+    {
+      "id": "wl_vidarbha",
+      "brandName": "NagpurBiz Connect",
+      "domain": "nagpurbiz.in",
+      "accentHex": "#0F766E",
+      "supportPhone": "+91 712 2489012",
+      "androidPackageId": "in.nagpurbiz.webview",
+      "iosBundleId": "in.nagpurbiz.app",
+      "webviewUrl": "https://nagpurbiz.in?mode=webview",
+      "active": true,
+      "createdBy": "super_owner_seed",
+      "createdAt": "2026-11-20T12:00:00.000Z"
+    }
+  ],
+  "activeWhiteLabelId": "wl_default",
+  "apiSettings": {
+    "whatsappProvider": "Meta WhatsApp Business Cloud API v21",
+    "whatsappEndpoint": "https://graph.facebook.com/v21.0/{phone_number_id}/messages",
+    "smsProvider": "MSG91 / DLT Transactional Gateway",
+    "smsSenderId": "BZRGRD"
+  },
+  "activityLogs": [
+    {
+      "id": "act_1",
+      "actorUid": "super_owner_seed",
+      "actorName": "Super Owner",
+      "actorRole": "super_owner",
+      "module": "KYC",
+      "action": "Verified GST Certificate for SuryaGrid Solar & Electricals",
+      "details": "Trusted Stamp granted and Super Premium tier enabled.",
+      "createdAt": "2026-12-05T16:15:00.000Z"
+    },
+    {
+      "id": "act_2",
+      "actorUid": "demo_owner_1",
+      "actorName": "Mahesh Deshmukh",
+      "actorRole": "customer",
+      "module": "Website Builder",
+      "action": "Mapped custom domain suryagridsolar.in",
+      "details": "Category template: Solar & Industrial",
+      "createdAt": "2026-12-05T11:40:00.000Z"
+    },
+    {
+      "id": "act_3",
+      "actorUid": "super_owner_seed",
+      "actorName": "Super Owner",
+      "actorRole": "super_owner",
+      "module": "License Keys",
+      "action": "Generated Royal activation key BG-RYL-4M7T-2W9K-6J8V",
+      "details": "180 days validity · 500 WhatsApp credits",
+      "createdAt": "2026-12-03T14:30:00.000Z"
+    }
+  ],
+  "inquiries": [
+    {
+      "id": "inq_solar_quote",
+      "type": "business_chat",
+      "targetId": "biz_surya_solar",
+      "targetName": "SuryaGrid Solar & Electricals",
+      "customerName": "Rohan Kulkarni",
+      "customerPhone": "+91 98229 44120",
+      "status": "replied",
+      "leadStage": "quoted",
+      "dealValueInr": 245000,
+      "updatedAt": "2026-12-06T11:20:00.000Z",
+      "messages": [
+        {
+          "id": "msg_1",
+          "sender": "customer",
+          "senderName": "Rohan Kulkarni",
+          "text": "Hello, I want a 5kW rooftop solar quotation with PM Surya Ghar subsidy for my bungalow in Hingna.",
+          "createdAt": "2026-12-06T11:05:00.000Z"
+        },
+        {
+          "id": "msg_2",
+          "sender": "business",
+          "senderName": "Mahesh Deshmukh",
+          "text": "Namaste Rohan ji! Our engineer can visit tomorrow at 11 AM for a free roof survey and subsidy calculation.",
+          "createdAt": "2026-12-06T11:20:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "inq_job_app_1",
+      "type": "job_application",
+      "targetId": "job_solar_eng",
+      "targetName": "Solar Site Supervisor & Commissioning Engineer",
+      "customerName": "Amit Meshram",
+      "customerPhone": "+91 97641 20881",
+      "status": "open",
+      "leadStage": "new",
+      "dealValueInr": 0,
+      "updatedAt": "2026-12-06T14:15:00.000Z",
+      "messages": [
+        {
+          "id": "msg_3",
+          "sender": "customer",
+          "senderName": "Amit Meshram",
+          "text": "3 years experience in 5kW–50kW rooftop solar installations and MSEDCL net-metering documentation. Available immediately in Nagpur.",
+          "createdAt": "2026-12-06T14:15:00.000Z"
+        }
+      ]
+    }
+  ],
+  "managedUsers": [
+    {
+      "id": "usr_super_owner",
+      "displayName": "Nikhil Nagpure",
+      "email": "nikhilnagpure203@gmail.com",
+      "phone": "+91 98234 55110",
+      "role": "super_owner",
+      "planTier": "Super Premium",
+      "whatsappBalance": 2450,
+      "kycStatus": "verified",
+      "active": true,
+      "createdAt": "2026-11-01T08:00:00.000Z"
+    },
+    {
+      "id": "usr_owner",
+      "displayName": "Mahesh Deshmukh",
+      "email": "mahesh@suryagridsolar.in",
+      "phone": "+91 98234 55110",
+      "role": "owner",
+      "planTier": "Super Premium",
+      "whatsappBalance": 1800,
+      "kycStatus": "verified",
+      "active": true,
+      "createdAt": "2026-11-10T09:30:00.000Z"
+    },
+    {
+      "id": "usr_admin",
+      "displayName": "Dr. Kavita Joshi",
+      "email": "kavita@wellspringpune.in",
+      "phone": "+91 98501 77420",
+      "role": "admin",
+      "planTier": "Premium",
+      "whatsappBalance": 940,
+      "kycStatus": "verified",
+      "active": true,
+      "createdAt": "2026-11-18T11:00:00.000Z"
+    },
+    {
+      "id": "usr_sub_admin",
+      "displayName": "Pravin Patil",
+      "email": "pravin@saharainteriors.in",
+      "phone": "+91 97650 33198",
+      "role": "sub_admin",
+      "planTier": "Royal",
+      "whatsappBalance": 420,
+      "kycStatus": "verified",
+      "active": true,
+      "createdAt": "2026-11-24T08:40:00.000Z"
+    },
+    {
+      "id": "usr_customer",
+      "displayName": "Sandeep Tiwari",
+      "email": "sandeep@deccantech.in",
+      "phone": "+91 94221 88450",
+      "role": "customer",
+      "planTier": "Standard",
+      "whatsappBalance": 25,
+      "kycStatus": "pending",
+      "active": true,
+      "createdAt": "2026-11-29T12:10:00.000Z"
+    }
+  ],
+  "deliveryReceipts": [
+    {
+      "id": "rcpt_seed_1",
+      "messageId": "WAMID-8A92FC10",
+      "gateway": "Meta WhatsApp Business Cloud API v21 / BZRGRD (Sandbox)",
+      "mode": "sandbox_gateway",
+      "channel": "whatsapp_api",
+      "recipientName": "Rajeshwari Kulkarni",
+      "recipientPhone": "+91 98223 11445",
+      "creditsDeducted": 1,
+      "summary": "Delivered quarterly solar AMC reminder (+91 98223 11445)",
+      "status": "delivered",
+      "createdAt": "2026-12-05T10:15:00.000Z"
+    }
+  ],
+  "monetizationSettings": {
+    "businessLegalName": "BazaarGrid Digital Platforms",
+    "upiId": "bazaargrid@okaxis",
+    "upiPayeeName": "BazaarGrid Platforms",
+    "bankAccountName": "BazaarGrid Digital Platforms",
+    "bankAccountNumber": "50200084912045",
+    "bankIfsc": "HDFC0001248",
+    "gstin": "27AABCB4821K1Z5",
+    "gstPercent": 18,
+    "billingSupportEmail": "nikhilnagpure203@gmail.com"
+  },
+  "coupons": [
+    {
+      "id": "cpn_launch20",
+      "code": "LAUNCH20",
+      "discountType": "percent",
+      "value": 20,
+      "minOrderInr": 999,
+      "maxUses": 200,
+      "usedCount": 14,
+      "active": true,
+      "createdAt": "2026-11-15T08:00:00.000Z"
+    },
+    {
+      "id": "cpn_first500",
+      "code": "FIRST500",
+      "discountType": "flat",
+      "value": 500,
+      "minOrderInr": 2500,
+      "maxUses": 100,
+      "usedCount": 6,
+      "active": true,
+      "createdAt": "2026-11-20T09:00:00.000Z"
+    }
+  ],
+  "billingOrders": [
+    {
+      "id": "ord_seed_1",
+      "invoiceNumber": "INV-2026-1001",
+      "buyerUid": "demo_owner_1",
+      "buyerName": "Mahesh Deshmukh (SuryaGrid Solar)",
+      "buyerPhone": "+91 98234 55110",
+      "buyerEmail": "mahesh@suryagridsolar.in",
+      "itemType": "plan",
+      "itemId": "super_premium",
+      "itemName": "Super Premium Plan (Annual)",
+      "billingCycle": "yearly",
+      "subtotalInr": 9999,
+      "discountInr": 0,
+      "taxableInr": 9999,
+      "gstPercent": 18,
+      "gstInr": 1800,
+      "totalInr": 11799,
+      "paymentMethod": "upi_qr",
+      "paymentReference": "UTR633810492811",
+      "status": "paid",
+      "fulfilled": true,
+      "createdAt": "2026-12-01T10:15:00.000Z",
+      "verifiedAt": "2026-12-01T10:18:00.000Z"
+    },
+    {
+      "id": "ord_seed_2",
+      "invoiceNumber": "INV-2026-1002",
+      "buyerUid": "demo_owner_2",
+      "buyerName": "Dr. Kavita Joshi (Wellspring Clinic)",
+      "buyerPhone": "+91 98501 77420",
+      "buyerEmail": "kavita@wellspringpune.in",
+      "itemType": "whatsapp_credits",
+      "itemId": "credits_5000",
+      "itemName": "Scale 5,000 Credits",
+      "billingCycle": "one_time",
+      "subtotalInr": 2799,
+      "discountInr": 500,
+      "couponCode": "FIRST500",
+      "taxableInr": 2299,
+      "gstPercent": 18,
+      "gstInr": 414,
+      "totalInr": 2713,
+      "paymentMethod": "online_card",
+      "paymentReference": "PAY-ONLINE-884210",
+      "status": "paid",
+      "fulfilled": true,
+      "createdAt": "2026-12-04T14:22:00.000Z",
+      "verifiedAt": "2026-12-04T14:22:00.000Z"
+    },
+    {
+      "id": "ord_seed_3",
+      "invoiceNumber": "INV-2026-1003",
+      "buyerUid": "demo_partner_1",
+      "buyerName": "Vidarbha Local Media (Franchise)",
+      "buyerPhone": "+91 97650 88210",
+      "buyerEmail": "partner@nagpurconnect.in",
+      "itemType": "white_label",
+      "itemId": "wl_city_franchise",
+      "itemName": "City White-Label Franchise License",
+      "billingCycle": "yearly",
+      "subtotalInr": 19999,
+      "discountInr": 4000,
+      "couponCode": "LAUNCH20",
+      "taxableInr": 15999,
+      "gstPercent": 18,
+      "gstInr": 2880,
+      "totalInr": 18879,
+      "paymentMethod": "bank_transfer",
+      "paymentReference": "NEFT261205004912",
+      "status": "paid",
+      "fulfilled": true,
+      "generatedLicenseKey": "BG-WLB-8K2P-9M4R-7Q3N",
+      "createdAt": "2026-12-05T11:45:00.000Z",
+      "verifiedAt": "2026-12-05T12:10:00.000Z"
+    },
+    {
+      "id": "ord_seed_4",
+      "invoiceNumber": "INV-2026-1004",
+      "buyerUid": "demo_owner_3",
+      "buyerName": "Sandeep Tiwari (Deccan CCTV)",
+      "buyerPhone": "+91 94221 88450",
+      "buyerEmail": "sandeep@deccantech.in",
+      "itemType": "plan",
+      "itemId": "premium",
+      "itemName": "Premium Plan (Annual)",
+      "billingCycle": "yearly",
+      "subtotalInr": 4999,
+      "discountInr": 1000,
+      "couponCode": "LAUNCH20",
+      "taxableInr": 3999,
+      "gstPercent": 18,
+      "gstInr": 720,
+      "totalInr": 4719,
+      "paymentMethod": "upi_qr",
+      "paymentReference": "UTR634190221540",
+      "status": "pending_verification",
+      "fulfilled": false,
+      "createdAt": "2026-12-07T16:30:00.000Z"
+    }
+  ],
+  "referrals": [
+    {
+      "id": "ref_nagpur_ambassador",
+      "code": "BG-NAGPUR15",
+      "partnerName": "Nagpur Digital Growth Partner",
+      "partnerPhone": "+91 98230 11880",
+      "city": "Nagpur",
+      "commissionPercent": 15,
+      "clicks": 48,
+      "signups": 14,
+      "paidConversions": 4,
+      "earnedCommissionInr": 3140,
+      "active": true,
+      "createdAt": "2026-11-28T09:00:00.000Z"
+    },
+    {
+      "id": "ref_pune_agency",
+      "code": "BG-PUNE20",
+      "partnerName": "Deccan SME Media Agency",
+      "partnerPhone": "+91 98500 66210",
+      "city": "Pune",
+      "commissionPercent": 20,
+      "clicks": 31,
+      "signups": 9,
+      "paidConversions": 2,
+      "earnedCommissionInr": 2398,
+      "active": true,
+      "createdAt": "2026-12-02T11:30:00.000Z"
+    }
+  ],
+  "trafficLogs": [
+    {
+      "id": "trf_1",
+      "source": "whatsapp",
+      "medium": "broadcast",
+      "campaign": "merchant_onboarding",
+      "referralCode": "BG-NAGPUR15",
+      "device": "mobile",
+      "landingView": "directory",
+      "createdAt": "2026-12-06T08:15:00.000Z"
+    },
+    {
+      "id": "trf_2",
+      "source": "google",
+      "medium": "organic",
+      "campaign": "seo_microsite",
+      "device": "mobile",
+      "landingView": "microsite",
+      "createdAt": "2026-12-06T11:40:00.000Z"
+    },
+    {
+      "id": "trf_3",
+      "source": "qr_standee",
+      "medium": "offline_counter",
+      "campaign": "shop_counter_qr",
+      "device": "mobile",
+      "landingView": "microsite",
+      "createdAt": "2026-12-07T09:20:00.000Z"
+    },
+    {
+      "id": "trf_4",
+      "source": "instagram",
+      "medium": "bio_link",
+      "campaign": "city_launch",
+      "referralCode": "BG-PUNE20",
+      "device": "tablet",
+      "landingView": "plans",
+      "createdAt": "2026-12-07T14:05:00.000Z"
+    },
+    {
+      "id": "trf_5",
+      "source": "google",
+      "medium": "organic",
+      "campaign": "seo_directory",
+      "device": "desktop",
+      "landingView": "directory",
+      "createdAt": "2026-12-08T10:12:00.000Z"
+    },
+    {
+      "id": "trf_6",
+      "source": "whatsapp",
+      "medium": "outreach",
+      "campaign": "franchise_pitch",
+      "device": "desktop",
+      "landingView": "plans",
+      "createdAt": "2026-12-08T16:45:00.000Z"
+    }
+  ],
+  "serviceBookings": [
+    {
+      "id": "bk_seed_1",
+      "bookingCode": "BG-SVC-4821",
+      "ownerId": "demo_owner_1",
+      "packageId": "pkg_ac_foam_jet",
+      "packageTitle": "Split / Window AC Foam-Jet Service",
+      "category": "Home & Local Services",
+      "businessId": "biz_sahara_interiors",
+      "businessName": "Sahara Modular Kitchens & Interiors",
+      "customerName": "Snehal Deshpande",
+      "customerPhone": "+91 98234 88120",
+      "address": "Flat 402, Shivam Heights, Wardhaman Nagar",
+      "city": "Nagpur",
+      "scheduledDate": "2026-12-12",
+      "timeSlot": "10:30 AM – 12:00 PM",
+      "quantity": 2,
+      "selectedAddOns": [
+        "Anti-rust coil spray protection"
+      ],
+      "baseAmountInr": 1198,
+      "addOnsAmountInr": 249,
+      "gstInr": 260,
+      "totalAmountInr": 1707,
+      "paymentMode": "pay_after_service",
+      "status": "assigned",
+      "assignedTechnician": "Rakesh Verma (Verified Pro)",
+      "notes": "2 split ACs in master bedroom & living room.",
+      "createdAt": "2026-12-09T09:15:00.000Z",
+      "updatedAt": "2026-12-09T10:05:00.000Z"
+    },
+    {
+      "id": "bk_seed_2",
+      "bookingCode": "BG-SVC-4822",
+      "ownerId": "demo_owner_1",
+      "packageId": "pkg_solar_subsidy_survey",
+      "packageTitle": "Rooftop Solar PM Surya Ghar Site Survey",
+      "category": "Solar & Industrial",
+      "businessId": "biz_surya_solar",
+      "businessName": "SuryaGrid Solar & Electricals",
+      "customerName": "Pradeep Sawant",
+      "customerPhone": "+91 97641 22019",
+      "address": "Plot 14, Trimurti Nagar, Ring Road",
+      "city": "Nagpur",
+      "scheduledDate": "2026-12-13",
+      "timeSlot": "02:30 PM – 04:00 PM",
+      "quantity": 1,
+      "selectedAddOns": [],
+      "baseAmountInr": 0,
+      "addOnsAmountInr": 0,
+      "gstInr": 0,
+      "totalAmountInr": 0,
+      "paymentMode": "pay_after_service",
+      "status": "confirmed",
+      "notes": "Interested in 5kW on-grid residential plant.",
+      "createdAt": "2026-12-09T11:30:00.000Z",
+      "updatedAt": "2026-12-09T11:30:00.000Z"
+    }
+  ],
+  "quoteRequests": [
+    {
+      "id": "qt_seed_1",
+      "quoteCode": "BG-QTE-9014",
+      "ownerId": "demo_owner_1",
+      "category": "Home & Local Services",
+      "subService": "Interior & Modular Kitchen",
+      "propertyOrScope": "3 BHK Flat (1,450 sq.ft)",
+      "budgetBand": "₹2L – ₹5L",
+      "urgency": "within_3_days",
+      "city": "Nagpur",
+      "locality": "Dharampeth",
+      "customerName": "Ananya Kulkarni",
+      "customerPhone": "+91 98230 77341",
+      "requirements": "Looking for L-shaped BWP marine ply modular kitchen + 2 sliding wardrobes with 10-year hardware warranty.",
+      "matchedBusinessIds": [
+        "biz_sahara_interiors",
+        "biz_surya_solar"
+      ],
+      "matchedBusinessNames": [
+        "Sahara Modular Kitchens & Interiors",
+        "SuryaGrid Solar & Electricals"
+      ],
+      "status": "matched",
+      "createdAt": "2026-12-09T08:40:00.000Z",
+      "updatedAt": "2026-12-09T08:40:00.000Z"
+    }
+  ]
+}

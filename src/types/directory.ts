@@ -51,6 +51,8 @@ export interface BusinessReview {
   rating: number;
   comment: string;
   verifiedCustomer?: boolean;
+  ownerReply?: string;
+  ownerReplyAt?: string;
   createdAt: string;
 }
 
@@ -84,6 +86,10 @@ export interface BusinessListing {
   websiteEnabled: boolean;
   websiteTagline?: string;
   websiteTheme?: string;
+  specialOffer?: string;
+  viewsCount?: number;
+  callClicks?: number;
+  whatsappClicks?: number;
   status: 'active' | 'pending' | 'suspended';
   reviews?: BusinessReview[];
   createdAt: string;
@@ -212,6 +218,7 @@ export interface WhiteLabelTenant {
   accentHex: string;
   supportPhone: string;
   androidPackageId: string;
+  androidSha256Fingerprint?: string;
   iosBundleId: string;
   webviewUrl: string;
   active: boolean;
@@ -260,6 +267,8 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+export type LeadStage = 'new' | 'contacted' | 'quoted' | 'won' | 'lost';
+
 export interface InquiryThread {
   id: string;
   type: 'business_chat' | 'job_application' | 'property_visit' | 'support_ticket';
@@ -268,6 +277,8 @@ export interface InquiryThread {
   customerName: string;
   customerPhone: string;
   status: 'open' | 'replied' | 'resolved';
+  leadStage?: LeadStage;
+  dealValueInr?: number;
   messages: ChatMessage[];
   updatedAt: string;
 }
@@ -287,6 +298,8 @@ export interface ManagedUser {
 
 export type AdminTab =
   | 'overview'
+  | 'revenue'
+  | 'growth'
   | 'my_businesses'
   | 'website_builder'
   | 'inquiries'
@@ -302,6 +315,95 @@ export type AdminTab =
   | 'activity_logs';
 
 export type DirectorySortOption = 'featured' | 'rating' | 'experience' | 'newest' | 'name';
+
+export type BillingItemType = 'plan' | 'whatsapp_credits' | 'sponsored_ad' | 'white_label';
+export type BillingCycle = 'monthly' | 'yearly' | 'one_time';
+export type PaymentMethod = 'upi_qr' | 'bank_transfer' | 'online_card';
+export type OrderStatus = 'paid' | 'pending_verification' | 'rejected' | 'refunded';
+
+export interface CreditPackDefinition {
+  id: string;
+  name: string;
+  credits: number;
+  priceInr: number;
+  tagline: string;
+  popular?: boolean;
+}
+
+export interface AdPackageDefinition {
+  id: string;
+  name: string;
+  placement: 'top_banner' | 'directory_spotlight';
+  durationDays: number;
+  priceInr: number;
+  description: string;
+}
+
+export interface WhiteLabelPackageDefinition {
+  id: string;
+  name: string;
+  priceInr: number;
+  validityDays: number;
+  includedCredits: number;
+  description: string;
+}
+
+export interface MonetizationSettings {
+  businessLegalName: string;
+  upiId: string;
+  upiPayeeName: string;
+  bankAccountName: string;
+  bankAccountNumber: string;
+  bankIfsc: string;
+  gstin: string;
+  gstPercent: number;
+  billingSupportEmail: string;
+  razorpayConfigured?: boolean;
+  stripeConfigured?: boolean;
+}
+
+export interface CouponCode {
+  id: string;
+  code: string;
+  discountType: 'percent' | 'flat';
+  value: number;
+  minOrderInr: number;
+  maxUses: number;
+  usedCount: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface BillingOrder {
+  id: string;
+  invoiceNumber: string;
+  buyerUid: string;
+  buyerName: string;
+  buyerPhone: string;
+  buyerEmail?: string;
+  itemType: BillingItemType;
+  itemId: string;
+  itemName: string;
+  billingCycle: BillingCycle;
+  subtotalInr: number;
+  discountInr: number;
+  couponCode?: string;
+  taxableInr: number;
+  gstPercent: number;
+  gstInr: number;
+  totalInr: number;
+  paymentMethod: PaymentMethod;
+  paymentReference?: string;
+  status: OrderStatus;
+  fulfilled: boolean;
+  adTitle?: string;
+  adSubtitle?: string;
+  generatedLicenseKey?: string;
+  createdAt: string;
+  verifiedAt?: string;
+  refundedAt?: string;
+  refundReason?: string;
+}
 
 export interface DeliveryReceipt {
   id: string;
@@ -335,6 +437,115 @@ export interface GatewayStatus {
   serverPersistenceActive: boolean;
 }
 
+export type DeviceCategory = 'mobile' | 'tablet' | 'desktop';
+
+export interface ReferralPartner {
+  id: string;
+  code: string;
+  partnerName: string;
+  partnerPhone: string;
+  city: string;
+  commissionPercent: number;
+  clicks: number;
+  signups: number;
+  paidConversions: number;
+  earnedCommissionInr: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface TrafficVisitLog {
+  id: string;
+  source: string;
+  medium: string;
+  campaign: string;
+  referralCode?: string;
+  device: DeviceCategory;
+  landingView: string;
+  createdAt: string;
+}
+
+export type BookingStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'assigned'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled';
+
+export interface ServicePackageAddOn {
+  id: string;
+  label: string;
+  priceInr: number;
+}
+
+export interface HomeServicePackage {
+  id: string;
+  title: string;
+  category: string;
+  subCategory: string;
+  basePriceInr: number;
+  durationLabel: string;
+  warrantyLabel: string;
+  summary: string;
+  inclusions: string[];
+  addOns: ServicePackageAddOn[];
+  popular?: boolean;
+}
+
+export interface ServiceBooking {
+  id: string;
+  bookingCode: string;
+  ownerId: string;
+  packageId: string;
+  packageTitle: string;
+  category: string;
+  businessId?: string;
+  businessName: string;
+  customerName: string;
+  customerPhone: string;
+  address: string;
+  city: string;
+  scheduledDate: string;
+  timeSlot: string;
+  quantity: number;
+  selectedAddOns: string[];
+  baseAmountInr: number;
+  addOnsAmountInr: number;
+  gstInr: number;
+  totalAmountInr: number;
+  paymentMode: 'pay_after_service' | 'upi_online';
+  status: BookingStatus;
+  assignedTechnician?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type QuoteUrgency = 'immediate' | 'within_3_days' | 'this_week' | 'flexible';
+export type QuoteStatus = 'open' | 'matched' | 'quoted' | 'booked' | 'closed';
+
+export interface QuoteRequest {
+  id: string;
+  quoteCode: string;
+  ownerId: string;
+  category: string;
+  subService: string;
+  propertyOrScope: string;
+  budgetBand: string;
+  urgency: QuoteUrgency;
+  city: string;
+  locality: string;
+  customerName: string;
+  customerPhone: string;
+  requirements: string;
+  matchedBusinessIds: string[];
+  matchedBusinessNames: string[];
+  status: QuoteStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface BackendState {
   userProfile: UserProfile;
   businesses: BusinessListing[];
@@ -354,4 +565,13 @@ export interface BackendState {
   inquiries: InquiryThread[];
   managedUsers: ManagedUser[];
   deliveryReceipts: DeliveryReceipt[];
+  monetizationSettings: MonetizationSettings;
+  coupons: CouponCode[];
+  billingOrders: BillingOrder[];
+  referrals?: ReferralPartner[];
+  trafficLogs?: TrafficVisitLog[];
+  serviceBookings?: ServiceBooking[];
+  quoteRequests?: QuoteRequest[];
 }
+
+

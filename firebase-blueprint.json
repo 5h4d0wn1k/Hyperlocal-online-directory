@@ -249,6 +249,112 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["actorUid", "actorName", "actorRole", "module", "action", "createdAt"]
+    },
+    "ServiceBooking": {
+      "title": "ServiceBooking",
+      "description": "Home service instant booking with transparent pricing, slot, and technician status",
+      "type": "object",
+      "properties": {
+        "bookingCode": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "packageId": { "type": "string" },
+        "packageTitle": { "type": "string" },
+        "category": { "type": "string" },
+        "businessId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "address": { "type": "string" },
+        "city": { "type": "string" },
+        "scheduledDate": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "quantity": { "type": "number" },
+        "selectedAddOns": { "type": "array", "items": { "type": "string" } },
+        "baseAmountInr": { "type": "number" },
+        "addOnsAmountInr": { "type": "number" },
+        "gstInr": { "type": "number" },
+        "totalAmountInr": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["pay_after_service", "upi_online"] },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "assigned", "in_progress", "completed", "cancelled"]
+        },
+        "assignedTechnician": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bookingCode",
+        "ownerId",
+        "packageId",
+        "packageTitle",
+        "category",
+        "businessName",
+        "customerName",
+        "customerPhone",
+        "address",
+        "city",
+        "scheduledDate",
+        "timeSlot",
+        "quantity",
+        "baseAmountInr",
+        "addOnsAmountInr",
+        "gstInr",
+        "totalAmountInr",
+        "paymentMode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "Sulekha-style multi-step quote request matched to verified local service experts",
+      "type": "object",
+      "properties": {
+        "quoteCode": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "category": { "type": "string" },
+        "subService": { "type": "string" },
+        "propertyOrScope": { "type": "string" },
+        "budgetBand": { "type": "string" },
+        "urgency": {
+          "type": "string",
+          "enum": ["immediate", "within_3_days", "this_week", "flexible"]
+        },
+        "city": { "type": "string" },
+        "locality": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "requirements": { "type": "string" },
+        "matchedBusinessIds": { "type": "array", "items": { "type": "string" } },
+        "matchedBusinessNames": { "type": "array", "items": { "type": "string" } },
+        "status": {
+          "type": "string",
+          "enum": ["open", "matched", "quoted", "booked", "closed"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "quoteCode",
+        "ownerId",
+        "category",
+        "subService",
+        "propertyOrScope",
+        "budgetBand",
+        "urgency",
+        "city",
+        "customerName",
+        "customerPhone",
+        "requirements",
+        "matchedBusinessIds",
+        "matchedBusinessNames",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -303,6 +409,14 @@
     "/activity_logs/{logId}": {
       "schema": { "$ref": "#/entities/ActivityLog" },
       "description": "Audit log entries readable by Admin roles."
+    },
+    "/service_bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/ServiceBooking" },
+      "description": "Customer home-service bookings scoped to owner and SubAdmin+ staff."
+    },
+    "/quote_requests/{quoteId}": {
+      "schema": { "$ref": "#/entities/QuoteRequest" },
+      "description": "Sulekha-style multi-step service quote requests scoped to owner and SubAdmin+ staff."
     }
   }
 }

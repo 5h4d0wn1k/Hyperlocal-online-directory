@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BadgeCheck,
   Briefcase,
   Building2,
+  Calculator,
   Calendar,
   Check,
   HelpCircle,
@@ -21,6 +22,9 @@ import {
   Youtube,
 } from 'lucide-react';
 import type {
+  BillingCycle,
+  BillingItemType,
+  BillingOrder,
   JobPost,
   NewsArticle,
   NewsFormat,
@@ -28,8 +32,28 @@ import type {
   PropertyListing,
 } from '../types/directory';
 import { GENERATED_IMAGES, PLAN_DEFINITIONS } from '../data/seedData';
+import {
+  AD_PACKAGES,
+  CREDIT_PACKS,
+  formatInr,
+  WHITE_LABEL_PACKAGES,
+} from '../utils/billing';
 import { buildWhatsAppUrl, extractYouTubeId } from '../utils/domain';
 import { SafeImage } from './SafeImage';
+import { HomeLoanEmiModal } from './HomeLoanEmiModal';
+
+const REAL_ESTATE_PHOTO_PRESETS = [
+  { label: 'Modern Courtyard Villa', url: GENERATED_IMAGES.realEstate },
+  { label: 'Commercial Corner Showroom', url: GENERATED_IMAGES.commercialShowroom },
+  { label: 'Commercial Business District', url: GENERATED_IMAGES.heroDistrict },
+  { label: 'Modular Interior Studio', url: GENERATED_IMAGES.kitchen },
+];
+
+const PG_PHOTO_PRESETS = [
+  { label: 'Executive Co-Living Room', url: GENERATED_IMAGES.hostel },
+  { label: 'Sunlit Girls Residence', url: GENERATED_IMAGES.girlsHostel },
+  { label: 'Residential Villa Suite', url: GENERATED_IMAGES.realEstate },
+];
 
 /* =====================================================================
  * 1. JOB PORTAL
@@ -65,6 +89,7 @@ export function JobPortalView({
 }: JobPortalViewProps) {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('All');
+  const [cityFilter, setCityFilter] = useState('All');
   const [showForm, setShowForm] = useState(false);
   const [applyingJob, setApplyingJob] = useState<JobPost | null>(null);
   const [candName, setCandName] = useState('');
@@ -83,14 +108,29 @@ export function JobPortalView({
   const [description, setDescription] = useState('');
   const [formError, setFormError] = useState('');
 
+  useEffect(() => {
+    if (!applyingJob) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setApplyingJob(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [applyingJob]);
+
+  const jobCities = useMemo(
+    () => ['All', ...Array.from(new Set(jobs.map((j) => j.city))).sort()],
+    [jobs],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return jobs.filter((j) => {
       if (typeFilter !== 'All' && j.jobType !== typeFilter) return false;
+      if (cityFilter !== 'All' && j.city !== cityFilter) return false;
       if (!q) return true;
       return `${j.title} ${j.company} ${j.city} ${j.description}`.toLowerCase().includes(q);
     });
-  }, [jobs, query, typeFilter]);
+  }, [jobs, query, typeFilter, cityFilter]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -227,24 +267,38 @@ export function JobPortalView({
         </form>
       )}
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (query.trim()) onSearchCommit(query.trim(), filtered.length);
-          }}
-          className="relative flex-1 max-w-md"
-        >
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            aria-label="Search jobs"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search roles, companies, or cities..."
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg"
-          />
-        </form>
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (query.trim()) onSearchCommit(query.trim(), filtered.length);
+            }}
+            className="relative flex-1 max-w-md"
+          >
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              aria-label="Search jobs"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search roles, companies, or cities..."
+              className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg"
+            />
+          </form>
+          <select
+            aria-label="Filter jobs by city"
+            value={cityFilter}
+            onChange={(e) => setCityFilter(e.target.value)}
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700"
+          >
+            {jobCities.map((c) => (
+              <option key={c} value={c}>
+                {c === 'All' ? 'All Cities' : c}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {['All', 'Full-Time', 'Part-Time', 'Contract', 'Remote'].map((t) => (
             <button
@@ -263,11 +317,28 @@ export function JobPortalView({
         </div>
       </div>
 
+      {filtered.length === 0 ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-2.5">
+          <p className="text-base font-semibold text-slate-900">No job vacancies matched your filters.</p>
+          <p className="text-xs text-slate-500">Try clearing your search or city filter to see all active openings.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setTypeFilter('All');
+              setCityFilter('All');
+            }}
+            className="mt-2 px-4 py-2 text-xs font-semibold text-slate-800 border border-slate-300 rounded-lg hover:bg-slate-50"
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {filtered.map((job) => (
           <article
             key={job.id}
-            className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-4"
+            className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-4 hover:border-slate-300 hover:shadow-md transition-all duration-200"
           >
             <div>
               <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
@@ -344,16 +415,20 @@ export function JobPortalView({
           </article>
         ))}
       </div>
+      )}
 
       {/* Candidate Apply Modal */}
       {applyingJob && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-in"
           role="dialog"
           aria-modal="true"
           aria-labelledby="job-apply-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setApplyingJob(null);
+          }}
         >
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-md shadow-xl overflow-hidden">
+          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-md shadow-xl overflow-hidden animate-scale-in">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
               <div>
                 <h2 id="job-apply-title" className="text-base font-bold text-slate-900">
@@ -483,9 +558,15 @@ export function PropertyPortalView({
 }: PropertyPortalViewProps) {
   const isPg = vertical === 'pg_hostel';
   const modes = isPg ? ['All', 'Boys PG', 'Girls PG', 'Co-Living'] : ['All', 'Buy', 'Rent', 'Commercial', 'Plot'];
+  const photoPresets = isPg ? PG_PHOTO_PRESETS : REAL_ESTATE_PHOTO_PRESETS;
 
   const [query, setQuery] = useState('');
   const [modeFilter, setModeFilter] = useState('All');
+  const [cityFilter, setCityFilter] = useState('All');
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [amenityFilter, setAmenityFilter] = useState('All');
+  const [emiProperty, setEmiProperty] = useState<PropertyListing | null>(null);
+  const [showGeneralEmi, setShowGeneralEmi] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [enquiringProp, setEnquiringProp] = useState<PropertyListing | null>(null);
   const [visitorName, setVisitorName] = useState('');
@@ -503,19 +584,54 @@ export function PropertyPortalView({
   const [city, setCity] = useState('Pune');
   const [ownerName, setOwnerName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [selectedPhotoUrl, setSelectedPhotoUrl] = useState(
+    isPg ? GENERATED_IMAGES.hostel : GENERATED_IMAGES.realEstate,
+  );
   const [amenitiesText, setAmenitiesText] = useState(
     isPg ? 'Wi-Fi, Meals, CCTV, Laundry' : 'Parking, Security, Lift',
   );
+
+  useEffect(() => {
+    setModeFilter('All');
+    setCityFilter('All');
+    setVerifiedOnly(false);
+    setAmenityFilter('All');
+    setListingMode(isPg ? 'Co-Living' : 'Buy');
+    setSelectedPhotoUrl(isPg ? GENERATED_IMAGES.hostel : GENERATED_IMAGES.realEstate);
+    setAmenitiesText(isPg ? 'Wi-Fi, Meals, CCTV, Laundry' : 'Parking, Security, Lift');
+  }, [vertical, isPg]);
+
+  useEffect(() => {
+    if (!enquiringProp) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEnquiringProp(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [enquiringProp]);
+
+  const verticalCities = useMemo(() => {
+    const unique = Array.from(
+      new Set(properties.filter((p) => p.vertical === vertical).map((p) => p.city)),
+    ).sort();
+    return ['All', ...unique];
+  }, [properties, vertical]);
 
   const scoped = useMemo(() => {
     const q = query.trim().toLowerCase();
     return properties.filter((p) => {
       if (p.vertical !== vertical) return false;
       if (modeFilter !== 'All' && p.listingMode !== modeFilter) return false;
+      if (cityFilter !== 'All' && p.city !== cityFilter) return false;
+      if (verifiedOnly && !p.verified) return false;
+      if (amenityFilter !== 'All') {
+        const joinedAmenities = p.amenities.join(' ').toLowerCase();
+        if (!joinedAmenities.includes(amenityFilter.toLowerCase())) return false;
+      }
       if (!q) return true;
       return `${p.title} ${p.address} ${p.city} ${p.amenities.join(' ')}`.toLowerCase().includes(q);
     });
-  }, [properties, vertical, modeFilter, query]);
+  }, [properties, vertical, modeFilter, cityFilter, verifiedOnly, amenityFilter, query]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -534,7 +650,7 @@ export function PropertyPortalView({
       ownerName: ownerName.trim() || 'Property Owner',
       contactPhone: contactPhone.trim(),
       whatsappNo: contactPhone.trim(),
-      photoUrl: isPg ? GENERATED_IMAGES.hostel : GENERATED_IMAGES.realEstate,
+      photoUrl: selectedPhotoUrl || (isPg ? GENERATED_IMAGES.hostel : GENERATED_IMAGES.realEstate),
       amenities: amenitiesText
         .split(',')
         .map((a) => a.trim())
@@ -567,15 +683,30 @@ export function PropertyPortalView({
               : 'Verified flats, commercial showrooms, rental spaces, and residential plots with direct owner contact.'}
           </p>
         </div>
-        <button
-          type="button"
-          disabled={!postingUnlocked}
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:bg-slate-300 whitespace-nowrap self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          {isPg ? 'List PG / Hostel' : 'Post Property'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {!isPg && (
+            <button
+              type="button"
+              onClick={() => {
+                setEmiProperty(null);
+                setShowGeneralEmi(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 whitespace-nowrap"
+            >
+              <Calculator className="w-4 h-4 text-blue-700" />
+              Home Loan EMI Calculator
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={!postingUnlocked}
+            onClick={() => setShowForm((v) => !v)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:bg-slate-300 whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            {isPg ? 'List PG / Hostel' : 'Post Property'}
+          </button>
+        </div>
       </div>
 
       {showForm && (
@@ -660,6 +791,25 @@ export function PropertyPortalView({
               className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
             />
           </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-slate-700">Select Cover Photo</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {photoPresets.map((preset) => (
+                <button
+                  key={preset.url}
+                  type="button"
+                  onClick={() => setSelectedPhotoUrl(preset.url)}
+                  className={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${
+                    selectedPhotoUrl === preset.url
+                      ? 'bg-slate-900 text-white border-slate-900 font-semibold'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -678,24 +828,38 @@ export function PropertyPortalView({
         </form>
       )}
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (query.trim()) onSearchCommit(query.trim(), scoped.length);
-          }}
-          className="relative flex-1 max-w-md"
-        >
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            aria-label={isPg ? 'Search PG and hostels' : 'Search real estate'}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={isPg ? 'Search locality, city, or amenities...' : 'Search 3BHK, showroom, city...'}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg"
-          />
-        </form>
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (query.trim()) onSearchCommit(query.trim(), scoped.length);
+            }}
+            className="relative flex-1 max-w-md"
+          >
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              aria-label={isPg ? 'Search PG and hostels' : 'Search real estate'}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={isPg ? 'Search locality, city, or amenities...' : 'Search 3BHK, showroom, city...'}
+              className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg"
+            />
+          </form>
+          <select
+            aria-label="Filter listings by city"
+            value={cityFilter}
+            onChange={(e) => setCityFilter(e.target.value)}
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700"
+          >
+            {verticalCities.map((c) => (
+              <option key={c} value={c}>
+                {c === 'All' ? 'All Cities' : c}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {modes.map((m) => (
             <button
@@ -714,17 +878,71 @@ export function PropertyPortalView({
         </div>
       </div>
 
+      {/* Quick Trust & Amenity Micro-Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs border-b border-slate-200 pb-4">
+        <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer whitespace-nowrap">
+          <input
+            type="checkbox"
+            checked={verifiedOnly}
+            onChange={(e) => setVerifiedOnly(e.target.checked)}
+            className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-700"
+          />
+          {isPg ? 'Verified & Zero-Brokerage Only' : 'RERA / Owner Verified Only'}
+        </label>
+
+        {isPg && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-slate-500 mr-1">Amenity:</span>
+            {['All', 'Wi-Fi', 'Meals', 'AC', 'CCTV', 'Laundry'].map((amenity) => (
+              <button
+                key={amenity}
+                type="button"
+                onClick={() => setAmenityFilter(amenity)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  amenityFilter === amenity
+                    ? 'bg-blue-700 text-white'
+                    : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {amenity}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {scoped.length === 0 ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-2.5">
+          <p className="text-base font-semibold text-slate-900">
+            No {isPg ? 'PG or hostel' : 'real estate'} listings matched your filters.
+          </p>
+          <p className="text-xs text-slate-500">Reset filters or publish a new listing right away.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setModeFilter('All');
+              setCityFilter('All');
+              setVerifiedOnly(false);
+              setAmenityFilter('All');
+            }}
+            className="mt-2 px-4 py-2 text-xs font-semibold text-slate-800 border border-slate-300 rounded-lg hover:bg-slate-50"
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {scoped.map((prop) => (
           <article
             key={prop.id}
-            className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col"
+            className="group bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col hover:border-slate-300 hover:shadow-md transition-all duration-200"
           >
-            <div className="aspect-[16/10] bg-slate-100 relative">
+            <div className="aspect-[16/10] bg-slate-100 relative overflow-hidden">
               <SafeImage
                 src={prop.photoUrl}
                 alt={prop.title}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
               />
             </div>
             <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
@@ -758,6 +976,19 @@ export function PropertyPortalView({
               <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-slate-500">Contact: {prop.ownerName}</span>
                 <div className="flex flex-wrap items-center gap-2">
+                  {!isPg && prop.listingMode !== 'Rent' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmiProperty(prop);
+                        setShowGeneralEmi(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 whitespace-nowrap"
+                    >
+                      <Calculator className="w-3.5 h-3.5 text-blue-700" />
+                      Calculate EMI
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setEnquiringProp(prop)}
@@ -810,16 +1041,20 @@ export function PropertyPortalView({
           </article>
         ))}
       </div>
+      )}
 
       {/* Schedule Visit Modal */}
       {enquiringProp && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 animate-fade-in"
           role="dialog"
           aria-modal="true"
           aria-labelledby="prop-visit-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEnquiringProp(null);
+          }}
         >
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-md shadow-xl overflow-hidden">
+          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-md shadow-xl overflow-hidden animate-scale-in">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
               <div>
                 <h2 id="prop-visit-title" className="text-base font-bold text-slate-900">
@@ -909,6 +1144,16 @@ export function PropertyPortalView({
           </div>
         </div>
       )}
+      {showGeneralEmi && (
+        <HomeLoanEmiModal
+          property={emiProperty}
+          onClose={() => {
+            setShowGeneralEmi(false);
+            setEmiProperty(null);
+          }}
+          onBookVisit={(prop) => setEnquiringProp(prop)}
+        />
+      )}
     </div>
   );
 }
@@ -934,6 +1179,7 @@ export function NewsPortalView({
   onDeleteNews,
 }: NewsPortalViewProps) {
   const [formatFilter, setFormatFilter] = useState<'all' | NewsFormat>('all');
+  const [newsSearch, setNewsSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [playingIds, setPlayingIds] = useState<Record<string, boolean>>({});
 
@@ -941,13 +1187,17 @@ export function NewsPortalView({
   const [headline, setHeadline] = useState('');
   const [category, setCategory] = useState('Local Economy');
   const [body, setBody] = useState('');
-  const [imageUrl, setImageUrl] = useState(GENERATED_IMAGES.heroDistrict);
+  const [imageUrl, setImageUrl] = useState(GENERATED_IMAGES.newsDigital);
   const [youtubeUrl, setYoutubeUrl] = useState('');
 
-  const visible = useMemo(
-    () => (formatFilter === 'all' ? articles : articles.filter((a) => a.format === formatFilter)),
-    [articles, formatFilter],
-  );
+  const visible = useMemo(() => {
+    const q = newsSearch.trim().toLowerCase();
+    return articles.filter((a) => {
+      if (formatFilter !== 'all' && a.format !== formatFilter) return false;
+      if (!q) return true;
+      return `${a.headline} ${a.body} ${a.category} ${a.authorName}`.toLowerCase().includes(q);
+    });
+  }, [articles, formatFilter, newsSearch]);
 
   const handlePublish = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1034,9 +1284,13 @@ export function NewsPortalView({
                 onChange={(e) => setImageUrl(e.target.value)}
                 className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
               >
+                <option value={GENERATED_IMAGES.newsDigital}>Digital Business Studio Photo</option>
                 <option value={GENERATED_IMAGES.heroDistrict}>Commercial Avenue Photo</option>
                 <option value={GENERATED_IMAGES.solar}>Solar Center Photo</option>
                 <option value={GENERATED_IMAGES.clinic}>Clinic Interior Photo</option>
+                <option value={GENERATED_IMAGES.kitchen}>Modular Kitchen Studio Photo</option>
+                <option value={GENERATED_IMAGES.electronics}>IT & CCTV Showroom Photo</option>
+                <option value={GENERATED_IMAGES.commercialShowroom}>Corner Showroom Photo</option>
                 <option value={GENERATED_IMAGES.realEstate}>Residential Enclave Photo</option>
               </select>
             )}
@@ -1079,31 +1333,59 @@ export function NewsPortalView({
         </form>
       )}
 
-      {/* Format Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {(
-          [
-            ['all', 'All News'],
-            ['text_only', 'Only Text'],
-            ['text_image', 'Text + Image'],
-            ['text_youtube', 'Text + YouTube'],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setFormatFilter(key)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap ${
-              formatFilter === key
-                ? 'bg-slate-900 text-white'
-                : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      {/* Search & Format Filter Tabs */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            aria-label="Search news articles"
+            value={newsSearch}
+            onChange={(e) => setNewsSearch(e.target.value)}
+            placeholder="Search headlines, categories, or updates..."
+            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              ['all', 'All News'],
+              ['text_only', 'Only Text'],
+              ['text_image', 'Text + Image'],
+              ['text_youtube', 'Text + YouTube'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFormatFilter(key)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap ${
+                formatFilter === key
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
+      {visible.length === 0 ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-2.5">
+          <p className="text-base font-semibold text-slate-900">No news stories matched your filter.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setNewsSearch('');
+              setFormatFilter('all');
+            }}
+            className="mt-2 px-4 py-2 text-xs font-semibold text-slate-800 border border-slate-300 rounded-lg hover:bg-slate-50"
+          >
+            Show All News
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {visible.map((article) => {
           const ytId = extractYouTubeId(article.youtubeUrl);
@@ -1111,7 +1393,7 @@ export function NewsPortalView({
           return (
             <article
               key={article.id}
-              className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col"
+              className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col hover:border-slate-300 hover:shadow-md transition-all duration-200"
             >
               {article.format === 'text_image' && article.imageUrl && (
                 <div className="aspect-[16/10] bg-slate-100">
@@ -1135,7 +1417,7 @@ export function NewsPortalView({
                   ) : (
                     <>
                       <SafeImage
-                        src={GENERATED_IMAGES.solar}
+                        src={GENERATED_IMAGES.newsDigital}
                         alt={article.headline}
                         className="w-full h-full object-cover"
                       />
@@ -1201,42 +1483,63 @@ export function NewsPortalView({
           );
         })}
       </div>
+      )}
     </div>
   );
 }
 
 /* =====================================================================
- * 4. PLANS & LICENSE KEY REDEMPTION
+ * 4. PLANS, WHATSAPP CREDITS, SPONSORED ADS & FRANCHISE STORE
  * ===================================================================== */
 interface PlansViewProps {
   currentPlan: PlanTier;
-  onSelectPlan: (tier: PlanTier) => void;
-  onRedeemKey: (code: string) => { ok: boolean; message: string };
+  whatsappBalance: number;
+  recentOrders: BillingOrder[];
+  onStartCheckout: (selection: {
+    itemType: BillingItemType;
+    itemId: string;
+    billingCycle: BillingCycle;
+  }) => void;
+  onViewInvoice: (order: BillingOrder) => void;
+  onRedeemKey: (
+    code: string,
+  ) => Promise<{ ok: boolean; message: string }> | { ok: boolean; message: string };
 }
 
-export function PlansView({ currentPlan, onSelectPlan, onRedeemKey }: PlansViewProps) {
+export function PlansView({
+  currentPlan,
+  whatsappBalance,
+  recentOrders,
+  onStartCheckout,
+  onViewInvoice,
+  onRedeemKey,
+}: PlansViewProps) {
   const [billing, setBilling] = useState<'monthly' | 'yearly'>('yearly');
   const [keyInput, setKeyInput] = useState('');
   const [redeemFeedback, setRedeemFeedback] = useState<{ ok: boolean; message: string } | null>(null);
 
-  const handleRedeem = (e: React.FormEvent) => {
+  const handleRedeem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!keyInput.trim()) return;
-    const res = onRedeemKey(keyInput.trim().toUpperCase());
+    const res = await onRedeemKey(keyInput.trim().toUpperCase());
     setRedeemFeedback(res);
     if (res.ok) setKeyInput('');
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
-          <p className="text-xs font-medium text-blue-700">Membership Tiers & Feature Access</p>
+          <p className="text-xs font-medium text-blue-700">
+            Self-Serve Subscriptions, Credit Packs & Sponsored Placements
+          </p>
           <h1 className="font-display text-3xl font-bold text-slate-900 mt-1">
             Plans: Standard, Royal, Premium & Super Premium
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Unlock category one-page websites, custom domains, video embeds, and WhatsApp reminder credits.
+            Pay via zero-fee UPI QR, Bank Transfer, or Instant Checkout with GST tax invoices. Use
+            code <span className="font-mono font-semibold text-slate-900">LAUNCH20</span> for 20%
+            off.
           </p>
         </div>
 
@@ -1262,6 +1565,7 @@ export function PlansView({ currentPlan, onSelectPlan, onRedeemKey }: PlansViewP
         </div>
       </div>
 
+      {/* 1. Plan Subscription Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         {PLAN_DEFINITIONS.map((plan) => {
           const isCurrent = currentPlan === plan.tier;
@@ -1269,7 +1573,7 @@ export function PlansView({ currentPlan, onSelectPlan, onRedeemKey }: PlansViewP
           return (
             <div
               key={plan.tier}
-              className={`bg-white rounded-xl p-6 flex flex-col justify-between border ${
+              className={`bg-white rounded-xl p-6 flex flex-col justify-between border transition-shadow hover:shadow-md ${
                 plan.tier === 'Super Premium'
                   ? 'border-blue-700 ring-1 ring-blue-700/10'
                   : 'border-slate-200'
@@ -1279,7 +1583,7 @@ export function PlansView({ currentPlan, onSelectPlan, onRedeemKey }: PlansViewP
                 <p className="text-xs font-medium text-slate-500">{plan.audience}</p>
                 <h2 className="mt-1 font-display text-xl font-bold text-slate-900">{plan.tier}</h2>
                 <p className="mt-4 text-3xl font-bold text-slate-900 tabular-nums">
-                  {price === 0 ? 'Free' : `₹${price.toLocaleString('en-IN')}`}
+                  {price === 0 ? 'Free' : formatInr(price)}
                   {price > 0 && (
                     <span className="text-xs font-normal text-slate-500">
                       /{billing === 'monthly' ? 'mo' : 'yr'}
@@ -1335,7 +1639,13 @@ export function PlansView({ currentPlan, onSelectPlan, onRedeemKey }: PlansViewP
 
               <button
                 type="button"
-                onClick={() => onSelectPlan(plan.tier)}
+                onClick={() =>
+                  onStartCheckout({
+                    itemType: 'plan',
+                    itemId: plan.key,
+                    billingCycle: billing,
+                  })
+                }
                 disabled={isCurrent}
                 className={`mt-6 w-full py-2.5 px-4 text-xs font-semibold rounded-lg transition-colors ${
                   isCurrent
@@ -1345,14 +1655,137 @@ export function PlansView({ currentPlan, onSelectPlan, onRedeemKey }: PlansViewP
                       : 'bg-slate-900 text-white hover:bg-slate-800'
                 }`}
               >
-                {isCurrent ? 'Current Active Plan' : `Activate ${plan.tier}`}
+                {isCurrent
+                  ? 'Current Active Plan'
+                  : price === 0
+                    ? 'Switch to Standard'
+                    : `Buy ${plan.tier} (${formatInr(price)})`}
               </button>
             </div>
           );
         })}
       </div>
 
-      {/* License Key Redemption Box */}
+      {/* 2. WhatsApp & SMS Reminder Credit Top-Up Packs */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-bold text-slate-900">
+              WhatsApp & SMS API Credit Packs
+            </h2>
+            <p className="text-xs text-slate-600 mt-0.5">
+              High-margin pay-as-you-go reminder bundles for AMC renewals, clinics, and service
+              follow-ups.
+            </p>
+          </div>
+          <p className="text-xs font-medium text-slate-700">
+            Current Balance:{' '}
+            <strong className="font-mono text-emerald-700 tabular-nums">
+              {whatsappBalance.toLocaleString('en-IN')} credits
+            </strong>
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {CREDIT_PACKS.map((pack) => (
+            <div
+              key={pack.id}
+              className={`bg-white rounded-xl p-5 border flex flex-col justify-between ${
+                pack.popular ? 'border-emerald-600 ring-1 ring-emerald-600/10' : 'border-slate-200'
+              }`}
+            >
+              <div>
+                <p className="text-xs font-semibold text-slate-900">{pack.name}</p>
+                <p className="mt-2 font-display text-2xl font-bold text-slate-900 tabular-nums">
+                  {formatInr(pack.priceInr)}
+                </p>
+                <p className="mt-1.5 text-xs text-slate-600">{pack.tagline}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onStartCheckout({
+                    itemType: 'whatsapp_credits',
+                    itemId: pack.id,
+                    billingCycle: 'one_time',
+                  })
+                }
+                className="mt-5 w-full py-2 px-3 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800"
+              >
+                Buy {pack.credits.toLocaleString('en-IN')} Credits
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. Sponsored Ad Placements & White-Label City Franchise */}
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {AD_PACKAGES.map((pkg) => (
+          <div
+            key={pkg.id}
+            className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between"
+          >
+            <div>
+              <p className="text-xs font-medium text-blue-700">
+                Sponsored Placement · {pkg.durationDays} Days
+              </p>
+              <h3 className="mt-1 font-display text-lg font-bold text-slate-900">{pkg.name}</h3>
+              <p className="mt-2 font-display text-2xl font-bold text-slate-900 tabular-nums">
+                {formatInr(pkg.priceInr)}
+              </p>
+              <p className="mt-2 text-xs text-slate-600 leading-relaxed">{pkg.description}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                onStartCheckout({
+                  itemType: 'sponsored_ad',
+                  itemId: pkg.id,
+                  billingCycle: 'one_time',
+                })
+              }
+              className="mt-5 w-full py-2.5 px-4 text-xs font-semibold text-slate-900 bg-slate-100 border border-slate-300 rounded-lg hover:bg-slate-200"
+            >
+              Book Ad Slot
+            </button>
+          </div>
+        ))}
+
+        {WHITE_LABEL_PACKAGES.map((pkg) => (
+          <div
+            key={pkg.id}
+            className="bg-slate-950 text-white rounded-xl p-6 flex flex-col justify-between"
+          >
+            <div>
+              <p className="text-xs font-medium text-emerald-400">
+                High-Ticket Partner License · Annual
+              </p>
+              <h3 className="mt-1 font-display text-lg font-bold">{pkg.name}</h3>
+              <p className="mt-2 font-display text-2xl font-bold tabular-nums">
+                {formatInr(pkg.priceInr)}
+                <span className="text-xs font-normal text-slate-400">/yr</span>
+              </p>
+              <p className="mt-2 text-xs text-slate-300 leading-relaxed">{pkg.description}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                onStartCheckout({
+                  itemType: 'white_label',
+                  itemId: pkg.id,
+                  billingCycle: 'yearly',
+                })
+              }
+              className="mt-5 w-full py-2.5 px-4 text-xs font-semibold text-slate-950 bg-white rounded-lg hover:bg-slate-100"
+            >
+              Purchase White-Label License
+            </button>
+          </div>
+        ))}
+      </section>
+
+      {/* 4. License Key Redemption Box */}
       <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-1">
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -1391,6 +1824,56 @@ export function PlansView({ currentPlan, onSelectPlan, onRedeemKey }: PlansViewP
         >
           {redeemFeedback.message}
         </p>
+      )}
+
+      {/* 5. Recent GST Invoices */}
+      {recentOrders.length > 0 && (
+        <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-3">
+          <h2 className="font-display text-base font-bold text-slate-900">
+            Recent Billing Orders & GST Invoices
+          </h2>
+          <div className="divide-y divide-slate-100">
+            {recentOrders.slice(0, 5).map((order) => (
+              <div
+                key={order.id}
+                className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs"
+              >
+                <div>
+                  <span className="font-mono font-semibold text-slate-900">
+                    {order.invoiceNumber}
+                  </span>
+                  <span className="text-slate-600 ml-2">
+                    {order.itemName} · {formatInr(order.totalInr)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`font-semibold ${
+                      order.status === 'paid'
+                        ? 'text-emerald-700'
+                        : order.status === 'pending_verification'
+                          ? 'text-amber-700'
+                          : 'text-red-700'
+                    }`}
+                  >
+                    {order.status === 'paid'
+                      ? 'Paid'
+                      : order.status === 'pending_verification'
+                        ? 'Pending UPI'
+                        : 'Rejected'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onViewInvoice(order)}
+                    className="text-blue-700 font-semibold hover:underline"
+                  >
+                    View Invoice
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

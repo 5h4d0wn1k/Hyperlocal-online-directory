@@ -16,8 +16,10 @@ export const CATEGORY_TREE: Record<string, string[]> = {
   'Solar & Industrial': ['Solar EPC & Panels', 'Electrical Contracting', 'CNC & Fabrication', 'Industrial Hardware'],
   'Home & Local Services': ['AC & Appliance Repair', 'Interior & Modular Kitchen', 'Plumbing & Waterproofing', 'Pest Control'],
   'Retail & Electronics': ['Mobiles & Repairs', 'Computers & CCTV', 'Furniture & Furnishings', 'Hardware & Paints'],
+  'Real Estate & Builders': ['Commercial Leasing', 'Residential Projects', 'RERA Consultants', 'Property Management'],
   'Hospitality & Events': ['Banquet Halls', 'Catering Services', 'Boutique Hotels', 'Fine Dining'],
   'Education & Coaching': ['Competitive Exam Academy', 'Computer Institute', 'Skill Training Center', 'Preschool'],
+  'Automotive & Transport': ['Car Service & Detailing', 'EV Charging & Spares', 'Fleet & Logistics', 'Driving Schools'],
 };
 
 export interface CategoryWebsiteTemplate {
@@ -92,6 +94,26 @@ export const CATEGORY_SITE_TEMPLATES: Record<string, CategoryWebsiteTemplate> = 
     sectionTitle: 'Courses & Mentorship Programs',
     trustHighlight: 'Structured curriculum with weekend doubt-clearing sessions',
   },
+  'Real Estate & Builders': {
+    category: 'Real Estate & Builders',
+    layoutStyle: 'Property Showcase & Site Visit Microsite',
+    accentBg: 'bg-cyan-800',
+    accentText: 'text-cyan-800',
+    surfaceTint: 'bg-cyan-50/70',
+    heroCta: 'Book Site Visit',
+    sectionTitle: 'Featured Projects & Advisory Services',
+    trustHighlight: 'RERA-registered properties with transparent legal due diligence',
+  },
+  'Automotive & Transport': {
+    category: 'Automotive & Transport',
+    layoutStyle: 'Service Bay & Fleet Booking Microsite',
+    accentBg: 'bg-zinc-900',
+    accentText: 'text-zinc-900',
+    surfaceTint: 'bg-zinc-100/80',
+    heroCta: 'Book Service Bay',
+    sectionTitle: 'Workshop & Fleet Services',
+    trustHighlight: 'Genuine OEM spares with scheduled maintenance reminders',
+  },
 };
 
 export function getCategoryTemplate(category: string): CategoryWebsiteTemplate {
@@ -138,7 +160,9 @@ export function canAccessAdminTab(role: UserRole, tab: AdminTab): boolean {
     case 'excel':
     case 'feature_locks':
     case 'users':
+    case 'growth':
       return rank >= 2; // Admin+
+    case 'revenue':
     case 'white_label':
     case 'license_keys':
       return rank >= 3; // Owner & Super Owner
@@ -256,10 +280,13 @@ export function generateLicenseKey(
   return `BG-${prefixMap[planTier]}-${block()}-${block()}-${block()}`;
 }
 
-export function computeBusinessRating(reviews?: BusinessReview[]): {
+export function computeBusinessRating(
+  input?: BusinessReview[] | BusinessListing,
+): {
   average: number;
   count: number;
 } {
+  const reviews = Array.isArray(input) ? input : input?.reviews;
   if (!reviews || reviews.length === 0) return { average: 0, count: 0 };
   const valid = reviews.filter((r) => Number.isFinite(r.rating) && r.rating >= 1 && r.rating <= 5);
   if (valid.length === 0) return { average: 0, count: 0 };
@@ -311,8 +338,9 @@ export function filterBusinesses(
     city?: string;
     tier?: PlanTier | 'All';
     verifiedOnly?: boolean;
+    openNowOnly?: boolean;
     savedOnly?: boolean;
-    savedIds?: Set<string>;
+    savedIds?: Set<string> | string[];
     sortBy?: DirectorySortOption;
   },
 ): BusinessListing[] {
@@ -321,6 +349,12 @@ export function filterBusinesses(
   const city = filters.city || 'All';
   const tier = filters.tier || 'All';
   const sortBy = filters.sortBy || 'featured';
+  const savedSet =
+    filters.savedIds instanceof Set
+      ? filters.savedIds
+      : Array.isArray(filters.savedIds)
+        ? new Set(filters.savedIds)
+        : null;
 
   return businesses
     .filter((b) => {
@@ -329,7 +363,8 @@ export function filterBusinesses(
       if (city !== 'All' && b.city.toLowerCase() !== city.toLowerCase()) return false;
       if (tier !== 'All' && b.tier !== tier) return false;
       if (filters.verifiedOnly && !b.verified) return false;
-      if (filters.savedOnly && filters.savedIds && !filters.savedIds.has(b.id)) return false;
+      if (filters.openNowOnly && !isBusinessOpenNow(b.openTime, b.closeTime)) return false;
+      if (filters.savedOnly && savedSet && !savedSet.has(b.id)) return false;
       if (!q) return true;
       const haystack = [
         b.businessName,
